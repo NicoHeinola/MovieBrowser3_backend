@@ -4,6 +4,7 @@ namespace App\Models\ShowEntry\Relations;
 
 use App\Models\Episode\Episode;
 use App\Models\Show\Show;
+use App\Models\ShowEntryLink\ShowEntryLink;
 use App\Models\ShowEntryWatchStatus\ShowEntryWatchStatus;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -26,5 +27,10 @@ trait HasShowEntryRelations
     public function episodes(): HasMany
     {
         return $this->hasMany(Episode::class)->chaperone('entry')->orderBy('sequence_number');
+    }
+
+    public function links(): HasMany
+    {
+        return $this->hasMany(ShowEntryLink::class)->orderBy('sort_order');
     }
 }

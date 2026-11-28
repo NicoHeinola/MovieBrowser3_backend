@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Website;
 
+use App\Enums\TagType;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -19,7 +20,7 @@ class StoreWebsiteRequest extends FormRequest
             'description' => ['nullable', 'string', 'max:5000'],
             'is_favorite' => ['sometimes', 'boolean'],
             'tag_ids' => ['sometimes', 'array', 'max:50'],
-            'tag_ids.*' => ['required', 'integer', 'distinct', Rule::exists('website_tags', 'id')],
+            'tag_ids.*' => ['required', 'integer', 'distinct', Rule::exists('tags', 'id')->where('type', TagType::Website->value)],
         ];
     }
 }

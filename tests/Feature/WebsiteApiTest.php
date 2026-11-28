@@ -1,8 +1,8 @@
 <?php
 
+use App\Models\Tag\Tag;
 use App\Models\User\User;
 use App\Models\Website\Website;
-use App\Models\WebsiteTag\WebsiteTag;
 
 use function Pest\Laravel\assertDatabaseHas;
 use function Pest\Laravel\assertDatabaseMissing;
@@ -38,7 +38,7 @@ test('website endpoints require admin', function () {
 test('an admin can list and view websites', function () {
     actingAsAdmin();
 
-    $tag = WebsiteTag::factory()->create(['name' => 'tools']);
+    $tag = Tag::factory()->website()->create(['name' => 'tools']);
     $website = Website::factory()->create(['url' => 'https://a.example.com']);
     $website->tags()->attach($tag);
     Website::factory()->create();
@@ -59,8 +59,8 @@ test('an admin can list and view websites', function () {
 test('an admin can create a website with tags', function () {
     actingAsAdmin();
 
-    $tools = WebsiteTag::factory()->create(['name' => 'tools']);
-    $subtitles = WebsiteTag::factory()->create(['name' => 'subtitles']);
+    $tools = Tag::factory()->website()->create(['name' => 'tools']);
+    $subtitles = Tag::factory()->website()->create(['name' => 'subtitles']);
 
     $response = postJson('/api/v1/websites', [
         'url' => 'https://example.com',
@@ -74,15 +74,15 @@ test('an admin can create a website with tags', function () {
         ->assertJsonPath('is_favorite', false)
         ->assertJsonPath('tags.*.name', ['subtitles', 'tools']);
 
-    assertDatabaseHas('website_website_tag', ['website_id' => $response->json('id'), 'website_tag_id' => $tools->id]);
+    assertDatabaseHas('taggables', ['taggable_type' => 'website', 'taggable_id' => $response->json('id'), 'tag_id' => $tools->id]);
 });
 
 test('an admin can update a website and replace its tags', function () {
     actingAsAdmin();
 
-    $old = WebsiteTag::factory()->create(['name' => 'old']);
-    $keep = WebsiteTag::factory()->create(['name' => 'keep']);
-    $added = WebsiteTag::factory()->create(['name' => 'added']);
+    $old = Tag::factory()->website()->create(['name' => 'old']);
+    $keep = Tag::factory()->website()->create(['name' => 'keep']);
+    $added = Tag::factory()->website()->create(['name' => 'added']);
     $website = Website::factory()->create(['title' => 'Old', 'description' => 'Keep me']);
     $website->tags()->attach([$old->id, $keep->id]);
 
@@ -95,8 +95,8 @@ test('an admin can update a website and replace its tags', function () {
         ->assertJsonPath('description', 'Keep me')
         ->assertJsonPath('tags.*.name', ['added', 'keep']);
 
-    assertDatabaseMissing('website_website_tag', ['website_id' => $website->id, 'website_tag_id' => $old->id]);
-    assertDatabaseHas('website_tags', ['id' => $old->id]);
+    assertDatabaseMissing('taggables', ['taggable_type' => 'website', 'taggable_id' => $website->id, 'tag_id' => $old->id]);
+    assertDatabaseHas('tags', ['id' => $old->id]);
 
     patchJson("/api/v1/websites/{$website->id}", ['tag_ids' => []])
         ->assertOk()
@@ -107,7 +107,7 @@ test('a partial website update keeps omitted fields and tags', function () {
     actingAsAdmin();
 
     $website = Website::factory()->create(['title' => 'Old', 'icon' => 'globe']);
-    $website->tags()->attach(WebsiteTag::factory()->create(['name' => 'keep']));
+    $website->tags()->attach(Tag::factory()->website()->create(['name' => 'keep']));
 
     patchJson("/api/v1/websites/{$website->id}", ['title' => null])
         ->assertOk()
@@ -151,22 +151,22 @@ test('an admin can favorite a website and list only the favorites', function () 
 test('an admin can delete a website and keep its tags', function () {
     actingAsAdmin();
 
-    $tag = WebsiteTag::factory()->create();
+    $tag = Tag::factory()->website()->create();
     $website = Website::factory()->create();
     $website->tags()->attach($tag);
 
     deleteJson("/api/v1/websites/{$website->id}")->assertNoContent();
 
     assertDatabaseMissing('websites', ['id' => $website->id]);
-    assertDatabaseMissing('website_website_tag', ['website_id' => $website->id]);
-    assertDatabaseHas('website_tags', ['id' => $tag->id]);
+    assertDatabaseMissing('taggables', ['taggable_type' => 'website', 'taggable_id' => $website->id]);
+    assertDatabaseHas('tags', ['id' => $tag->id]);
 });
 
 test('websites can be filtered by tags and sorted', function () {
     actingAsAdmin();
 
-    $tools = WebsiteTag::factory()->create(['name' => 'tools']);
-    $anime = WebsiteTag::factory()->create(['name' => 'anime']);
+    $tools = Tag::factory()->website()->create(['name' => 'tools']);
+    $anime = Tag::factory()->website()->create(['name' => 'anime']);
     $both = Website::factory()->create(['title' => 'B']);
     $both->tags()->attach([$tools->id, $anime->id]);
     $toolsOnly = Website::factory()->create(['title' => 'C']);
@@ -210,12 +210,15 @@ test('store website validates input', function () {
     actingAsAdmin();
 
     Website::factory()->create(['url' => 'https://example.com']);
-    $tag = WebsiteTag::factory()->create();
+    $tag = Tag::factory()->website()->create();
 
     postJson('/api/v1/websites', [])->assertUnprocessable()->assertJsonValidationErrors(['url']);
     postJson('/api/v1/websites', ['url' => 'not a url'])->assertUnprocessable()->assertJsonValidationErrors(['url']);
     postJson('/api/v1/websites', ['url' => 'https://example.com'])->assertUnprocessable()->assertJsonValidationErrors(['url']);
     postJson('/api/v1/websites', ['url' => 'https://new.example.com', 'tag_ids' => [999]])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['tag_ids.0']);
+    postJson('/api/v1/websites', ['url' => 'https://new.example.com', 'tag_ids' => [Tag::factory()->showEntryLink()->create()->id]])
         ->assertUnprocessable()
         ->assertJsonValidationErrors(['tag_ids.0']);
     postJson('/api/v1/websites', ['url' => 'https://new.example.com', 'tag_ids' => [$tag->id, $tag->id]])
@@ -264,7 +267,7 @@ test('a website url can be up to 2048 characters', function () {
 test('websites can be searched across title, url, description and tags', function () {
     actingAsAdmin();
 
-    $subs = WebsiteTag::factory()->create(['name' => 'Subtitles']);
+    $subs = Tag::factory()->website()->create(['name' => 'Subtitles']);
     $byTitle = Website::factory()->create(['title' => 'Anime Tracker', 'url' => 'https://a.example.com', 'description' => null]);
     $byUrl = Website::factory()->create(['title' => 'Other', 'url' => 'https://ANIME.example.com', 'description' => null]);
     $byDescription = Website::factory()->create(['title' => 'Notes', 'url' => 'https://c.example.com', 'description' => 'Find anime releases']);
@@ -319,8 +322,8 @@ test('website search treats like wildcards literally', function () {
 test('website search combines with tag filters, sorts and pagination', function () {
     actingAsAdmin();
 
-    $tools = WebsiteTag::factory()->create(['name' => 'tools']);
-    $nsfw = WebsiteTag::factory()->create(['name' => 'nsfw']);
+    $tools = Tag::factory()->website()->create(['name' => 'tools']);
+    $nsfw = Tag::factory()->website()->create(['name' => 'nsfw']);
     $first = Website::factory()->create(['title' => 'Anime B']);
     $first->tags()->attach($tools);
     $second = Website::factory()->create(['title' => 'Anime A']);

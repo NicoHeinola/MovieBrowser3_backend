@@ -1,5 +1,7 @@
 <?php
 
+use App\Enums\TagType;
+use App\Models\Tag\Concerns\HasTags;
 use Illuminate\Contracts\Debug\ShouldntReport;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\Request;
@@ -20,6 +22,17 @@ test('folders are listed without SPL iterators, which skip entries on a Windows 
         ->all();
 
     expect($offenders)->toBe([]);
+});
+
+test('every model with tags has a tag type, so its taggables rows get the alias and the orphan cleanup', function () {
+    $taggedModels = collect(Finder::create()->files()->in(app_path('Models'))->name('*.php'))
+        ->map(fn (SplFileInfo $file): string => 'App\\Models\\'.str_replace(['/', '.php'], ['\\', ''], $file->getRelativePathname()))
+        ->filter(fn (string $class): bool => class_exists($class) && in_array(HasTags::class, class_uses_recursive($class), true))
+        ->sort()
+        ->values()
+        ->all();
+
+    expect(collect(TagType::morphMap())->values()->sort()->values()->all())->toBe($taggedModels);
 });
 
 arch('resources never touch the disk')

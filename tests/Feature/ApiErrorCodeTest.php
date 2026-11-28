@@ -8,8 +8,8 @@ use App\Models\Episode\Episode;
 use App\Models\Setting\Setting;
 use App\Models\Show\Show;
 use App\Models\ShowTitle\ShowTitle;
+use App\Models\Tag\Tag;
 use App\Models\User\User;
-use App\Models\WebsiteTag\WebsiteTag;
 use Illuminate\Validation\ValidationException;
 
 use function Pest\Laravel\deleteJson;
@@ -57,9 +57,9 @@ test('max sends its limit and unique keeps its table out of the params', functio
 
 test('a rule object goes out under its own code', function () {
     actingAsAdmin();
-    WebsiteTag::factory()->create(['name' => 'Tools']);
+    Tag::factory()->website()->create(['name' => 'Tools']);
 
-    postJson('/api/v1/website-tags', ['name' => 'tools'])
+    postJson('/api/v1/tags', ['type' => 'website', 'name' => 'tools'])
         ->assertUnprocessable()
         ->assertJsonPath('code', 'unique_ignoring_case');
 

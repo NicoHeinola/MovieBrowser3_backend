@@ -28,13 +28,14 @@ class ShowEntryController extends Controller
     {
         return [
             'episodes',
+            'links.tags',
             'watchStatuses' => fn (HasMany $query) => $query->where('user_id', $request->user()->id),
         ];
     }
 
     public function index(Show $show, Request $request): JsonResponse
     {
-        $entries = QueryBuilder::for($show->entries()->with(['episodes', 'watchStatuses' => fn (HasMany $query) => $query->where('user_id', $request->user()->id)]))
+        $entries = QueryBuilder::for($show->entries()->with(['episodes', 'links.tags', 'watchStatuses' => fn (HasMany $query) => $query->where('user_id', $request->user()->id)]))
             ->allowedFilters(...ShowEntry::getAllowedFilters())
             ->allowedSorts(...ShowEntry::getAllowedSorts())
             ->jsonPaginate();

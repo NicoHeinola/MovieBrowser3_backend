@@ -2,7 +2,7 @@
 
 namespace App\Http\Resources\Website;
 
-use App\Http\Resources\WebsiteTag\WebsiteTagResource;
+use App\Http\Resources\Tag\TagResource;
 use App\Models\Website\Website;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -22,7 +22,7 @@ class WebsiteResource extends JsonResource
             'icon' => $this->icon,
             'description' => $this->description,
             'is_favorite' => $this->is_favorite,
-            'tags' => WebsiteTagResource::collection($this->whenLoaded('tags')),
+            'tags' => TagResource::collection($this->whenLoaded('tags')),
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
         ];

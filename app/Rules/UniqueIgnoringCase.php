@@ -12,6 +12,8 @@ class UniqueIgnoringCase extends CodedRule
         private string $table,
         private string $column,
         private ?int $ignoreId = null,
+        /** @var array<string, mixed> Other columns that must match, such as a tag's type */
+        private array $where = [],
     ) {}
 
     public function validate(string $attribute, mixed $value, Closure $fail): void
@@ -23,6 +25,7 @@ class UniqueIgnoringCase extends CodedRule
 
         $taken = DB::table($this->table)
             ->whereRaw("lower({$this->column}) = ?", [mb_strtolower($value)])
+            ->where($this->where)
             ->when($this->ignoreId !== null, fn ($query) => $query->where('id', '!=', $this->ignoreId))
             ->exists();
 

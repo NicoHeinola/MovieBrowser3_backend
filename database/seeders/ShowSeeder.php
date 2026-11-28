@@ -70,9 +70,12 @@ class ShowSeeder extends Seeder
             $entry = $show->entries()->create([
                 'type' => $type,
                 'name' => $data['name'],
-                'url' => $data['url'],
                 'sort_order' => $index + 1,
             ]);
+
+            if ($data['url'] !== null) {
+                $entry->links()->create(['url' => $data['url'], 'sort_order' => 0]);
+            }
 
             $entry->episodes()->createMany(array_map(fn (array $episode, int $episodeIndex): array => [
                 'name' => $episode['name'],

@@ -26,11 +26,11 @@ use App\Http\Controllers\ShowTemplateController;
 use App\Http\Controllers\ShowTitleController;
 use App\Http\Controllers\ShowVideoFileCheckController;
 use App\Http\Controllers\ShowWatchProgressStreamController;
+use App\Http\Controllers\TagController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\VideoBaseFolderMoveController;
 use App\Http\Controllers\VideoFileCheckController;
 use App\Http\Controllers\WebsiteController;
-use App\Http\Controllers\WebsiteTagController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function (): void {
@@ -81,7 +81,7 @@ Route::prefix('v1')->group(function (): void {
         Route::patch('settings/{setting}', [SettingController::class, 'update'])->name('settings.update');
 
         Route::apiResource('websites', WebsiteController::class);
-        Route::apiResource('website-tags', WebsiteTagController::class);
+        Route::apiResource('tags', TagController::class);
 
         Route::apiResource('nekobt-torrents', NekoBtTorrentController::class)->only(['index']);
         // Torrents handed to qBittorrent, admin only like the torrent search; reading one asks qBittorrent

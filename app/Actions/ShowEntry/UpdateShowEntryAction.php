@@ -4,11 +4,13 @@ namespace App\Actions\ShowEntry;
 
 use App\Actions\Episode\VideoFile\Path\ResolveEpisodeVideoPathAction;
 use App\Actions\Episode\VideoFile\RenameVideoFileAction;
+use App\Actions\ShowEntryLink\ReplaceShowEntryLinksAction;
 use App\Dtos\ShowEntry\UpdateShowEntryData;
 use App\Models\ShowEntry\ShowEntry;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Lorisleiva\Actions\Concerns\AsAction;
+use Spatie\LaravelData\Optional;
 
 class UpdateShowEntryAction
 {
@@ -17,6 +19,7 @@ class UpdateShowEntryAction
     public function __construct(
         private readonly RenameVideoFileAction $renameVideoFileAction,
         private readonly ResolveEpisodeVideoPathAction $resolveEpisodeVideoPathAction,
+        private readonly ReplaceShowEntryLinksAction $replaceShowEntryLinksAction,
     ) {}
 
     public function handle(UpdateShowEntryData $data): ShowEntry
@@ -26,6 +29,10 @@ class UpdateShowEntryAction
             $oldEntryName = $data->showEntry->name;
 
             $data->showEntry->fill(Arr::only($data->all(), $data->showEntry->getFillable()))->save();
+
+            if (!$data->links instanceof Optional) {
+                $this->replaceShowEntryLinksAction->handle($data->showEntry, $data->links);
+            }
 
             $this->renameEntryVideos($data->showEntry, $oldEntryName);
 

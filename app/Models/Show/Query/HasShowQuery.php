@@ -38,6 +38,8 @@ trait HasShowQuery
             AllowedFilter::scope('exclude_categories', 'withoutCategories'),
             AllowedFilter::scope('exclude_watch_status', 'withoutWatchStatus'),
             AllowedFilter::scope('exclude_entry_watch_status', 'withoutEntryWatchStatus'),
+            AllowedFilter::scope('link_tags', 'withLinkTags'),
+            AllowedFilter::scope('exclude_link_tags', 'withoutLinkTags'),
         ];
     }
 
@@ -191,6 +193,28 @@ trait HasShowQuery
     {
         $query->whereDoesntHave('entries.watchStatuses', function (Builder $query) use ($statuses) {
             $query->where('user_id', Auth::id())->whereIn('status', $statuses);
+        });
+    }
+
+    /**
+     * Shows with a link for every one of the given link tag ids, in any entry; non-numeric ids match nothing.
+     */
+    public function scopeWithLinkTags(Builder $query, int|string ...$ids): void
+    {
+        foreach (array_map('intval', $ids) as $id) {
+            $query->whereHas('entries.links.tags', function (Builder $query) use ($id) {
+                $query->where('tags.id', $id);
+            });
+        }
+    }
+
+    /**
+     * Shows with no link that has one of the given link tag ids; non-numeric ids are ignored.
+     */
+    public function scopeWithoutLinkTags(Builder $query, int|string ...$ids): void
+    {
+        $query->whereDoesntHave('entries.links.tags', function (Builder $query) use ($ids) {
+            $query->whereIn('tags.id', array_map('intval', $ids));
         });
     }
 

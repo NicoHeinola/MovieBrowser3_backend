@@ -7,7 +7,9 @@ use App\Models\Episode\Episode;
 use App\Models\Setting\Setting;
 use App\Models\Show\Show;
 use App\Models\ShowEntry\ShowEntry;
+use App\Models\ShowEntryLink\ShowEntryLink;
 use App\Models\ShowTitle\ShowTitle;
+use App\Models\Tag\Tag;
 use App\Models\User\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
@@ -387,6 +389,22 @@ test('an admin can delete a show and its titles cascade', function () {
     expect(File::exists($episodePath))->toBeFalse();
 });
 
+test('deleting a show takes the tags off its entries\' links', function () {
+    actingAsAdmin();
+
+    $show = Show::factory()->create();
+    $link = ShowEntryLink::factory()->for(ShowEntry::factory()->for($show), 'entry')->create();
+    $trailer = Tag::factory()->showEntryLink()->create();
+    $link->tags()->attach($trailer);
+    $otherLink = ShowEntryLink::factory()->create();
+    $otherLink->tags()->attach($trailer);
+
+    deleteJson("/api/v1/shows/{$show->id}")->assertNoContent();
+
+    assertDatabaseMissing('taggables', ['taggable_id' => $link->id]);
+    assertDatabaseHas('taggables', ['taggable_id' => $otherLink->id, 'tag_id' => $trailer->id]);
+});
+
 test('an admin can delete multiple shows at once', function () {
     actingAsAdmin();
 
@@ -521,6 +539,72 @@ test('shows can exclude category values', function () {
     getJson('/api/v1/shows?filter[categories.value]=action&filter[exclude_categories]=horror')
         ->assertOk()
         ->assertJsonPath('data.*.id', [$actionOnly->id]);
+});
+
+test('shows can be filtered by the tags of their entry links', function () {
+    actingAsAdmin();
+
+    $mal = Tag::factory()->showEntryLink()->create(['name' => 'MyAnimeList']);
+    $trailer = Tag::factory()->showEntryLink()->create(['name' => 'Trailer']);
+
+    /**
+     * Creates a show with one entry, whose links have the given tags.
+     *
+     * @param  array<int, Tag|null>  $linkTags
+     */
+    $createShow = function (array $linkTags): Show {
+        $entry = ShowEntry::factory()->for(Show::factory())->create();
+
+        foreach ($linkTags as $tag) {
+            $link = ShowEntryLink::factory()->for($entry, 'entry')->create();
+            $link->tags()->attach($tag?->id ?? []);
+        }
+
+        return $entry->show;
+    };
+
+    $both = $createShow([$mal, $trailer]);
+    $malOnly = $createShow([$mal, null]);
+    $untagged = $createShow([null]);
+    $noLinks = $createShow([]);
+
+    getJson("/api/v1/shows?filter[link_tags]={$mal->id}&sort=id")
+        ->assertOk()
+        ->assertJsonPath('data.*.id', [$both->id, $malOnly->id]);
+
+    getJson("/api/v1/shows?filter[link_tags][]={$mal->id}&filter[link_tags][]={$trailer->id}")
+        ->assertOk()
+        ->assertJsonPath('data.*.id', [$both->id]);
+
+    getJson("/api/v1/shows?filter[exclude_link_tags]={$mal->id}&sort=id")
+        ->assertOk()
+        ->assertJsonPath('data.*.id', [$untagged->id, $noLinks->id]);
+
+    getJson("/api/v1/shows?filter[exclude_link_tags]={$trailer->id}&sort=id")
+        ->assertOk()
+        ->assertJsonPath('data.*.id', [$malOnly->id, $untagged->id, $noLinks->id]);
+
+    getJson('/api/v1/shows?filter[link_tags]=abc')
+        ->assertOk()
+        ->assertJsonCount(0, 'data');
+
+    getJson('/api/v1/shows?filter[exclude_link_tags]=abc')
+        ->assertOk()
+        ->assertJsonCount(4, 'data');
+});
+
+test('a show matches link tags from different entries', function () {
+    actingAsAdmin();
+
+    $mal = Tag::factory()->showEntryLink()->create();
+    $trailer = Tag::factory()->showEntryLink()->create();
+    $show = Show::factory()->create();
+    ShowEntryLink::factory()->for(ShowEntry::factory()->for($show), 'entry')->create()->tags()->attach($mal);
+    ShowEntryLink::factory()->for(ShowEntry::factory()->for($show), 'entry')->create()->tags()->attach($trailer);
+
+    getJson("/api/v1/shows?filter[link_tags][]={$mal->id}&filter[link_tags][]={$trailer->id}")
+        ->assertOk()
+        ->assertJsonPath('data.*.id', [$show->id]);
 });
 
 test('shows can be sorted by primary title', function () {

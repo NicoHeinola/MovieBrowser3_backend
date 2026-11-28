@@ -3,6 +3,7 @@
 namespace App\Http\Requests\ShowEntry;
 
 use App\Enums\ShowEntryType;
+use App\Enums\TagType;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -16,8 +17,13 @@ class StoreShowEntryRequest extends FormRequest
         return [
             'type' => ['required', 'string', Rule::enum(ShowEntryType::class)],
             'name' => ['required', 'string', 'max:255'],
-            'url' => ['nullable', 'string', 'url:http,https', 'max:2048'],
             'sort_order' => ['required', 'integer', 'min:0'],
+            'links' => ['array', 'max:20'],
+            'links.*' => ['array'],
+            // A link has at most one tag, kept in the same `taggables` as website tags
+            'links.*.tag_ids' => ['required', 'array', 'size:1'],
+            'links.*.tag_ids.*' => ['required', 'integer', Rule::exists('tags', 'id')->where('type', TagType::ShowEntryLink->value)],
+            'links.*.url' => ['required', 'string', 'url:http,https', 'max:2048'],
         ];
     }
 }

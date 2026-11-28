@@ -7,6 +7,8 @@ use App\Models\Episode\Episode;
 use App\Models\Setting\Setting;
 use App\Models\Show\Show;
 use App\Models\ShowEntry\ShowEntry;
+use App\Models\ShowEntryLink\ShowEntryLink;
+use App\Models\Tag\Tag;
 use App\Models\User\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
@@ -291,53 +293,114 @@ test('a rolled back entry rename moves every video back', function () {
         ->and($entry->fresh()->name)->toBe('Season 1');
 });
 
-test('an entry can hold a link to an outside page, and starts without one', function () {
+test('an entry can hold links to outside pages, in order, and starts without any', function () {
     actingAsAdmin();
     $show = Show::factory()->create();
+    $trailer = Tag::factory()->showEntryLink()->create(['name' => 'Trailer']);
+    $mal = Tag::factory()->showEntryLink()->create(['name' => 'MyAnimeList']);
 
-    $withoutLink = postJson("/api/v1/shows/{$show->id}/entries", ['type' => 'season', 'name' => 'Season 1', 'sort_order' => 1])
+    $withoutLinks = postJson("/api/v1/shows/{$show->id}/entries", ['type' => 'season', 'name' => 'Season 1', 'sort_order' => 1])
         ->assertCreated()
-        ->assertJsonPath('url', null);
+        ->assertJsonPath('links', []);
 
-    postJson("/api/v1/shows/{$show->id}/entries", [
+    $withLinks = postJson("/api/v1/shows/{$show->id}/entries", [
         'type' => 'season',
         'name' => 'Season 2',
         'sort_order' => 2,
-        'url' => 'https://myanimelist.net/anime/25777/Shingeki_no_Kyojin_Season_2',
+        'links' => [
+            ['tag_ids' => [$trailer->id], 'url' => 'https://youtube.com/watch?v=abc'],
+            ['tag_ids' => [$mal->id], 'url' => 'https://myanimelist.net/anime/25777'],
+            ['tag_ids' => [$trailer->id], 'url' => 'https://youtube.com/watch?v=def'],
+        ],
     ])
         ->assertCreated()
-        ->assertJsonPath('url', 'https://myanimelist.net/anime/25777/Shingeki_no_Kyojin_Season_2');
+        ->assertJsonCount(3, 'links')
+        ->assertJsonPath('links.0.tag_ids', [$trailer->id])
+        ->assertJsonPath('links.0.tags', [['id' => $trailer->id, 'name' => 'Trailer']])
+        ->assertJsonPath('links.0.url', 'https://youtube.com/watch?v=abc')
+        ->assertJsonPath('links.1.tag_ids', [$mal->id])
+        ->assertJsonPath('links.1.url', 'https://myanimelist.net/anime/25777')
+        ->assertJsonPath('links.2.url', 'https://youtube.com/watch?v=def');
 
-    getJson("/api/v1/entries/{$withoutLink->json('id')}")->assertOk()->assertJsonPath('url', null);
-    assertDatabaseHas('show_entries', ['name' => 'Season 2', 'url' => 'https://myanimelist.net/anime/25777/Shingeki_no_Kyojin_Season_2']);
+    getJson("/api/v1/entries/{$withoutLinks->json('id')}")->assertOk()->assertJsonPath('links', []);
+    getJson("/api/v1/entries/{$withLinks->json('id')}")->assertOk()->assertJsonCount(3, 'links');
+    getJson("/api/v1/shows/{$show->id}")->assertOk()->assertJsonPath('entries.1.links.0.tags.0.name', 'Trailer');
+    getJson("/api/v1/shows/{$show->id}/entries")->assertOk()->assertJsonCount(3, 'data.1.links');
 });
 
-test('updating an entry changes or clears its link, and leaves it alone when left out', function () {
+test('updating an entry replaces its links, and leaves them alone when left out', function () {
     actingAsAdmin();
-    $entry = ShowEntry::factory()->create(['url' => 'https://myanimelist.net/anime/16498']);
+    $entry = ShowEntry::factory()->create();
+    $mal = Tag::factory()->showEntryLink()->create(['name' => 'MAL']);
+    $aniList = Tag::factory()->showEntryLink()->create(['name' => 'AniList']);
+    ShowEntryLink::factory()->for($entry, 'entry')->create(['url' => 'https://myanimelist.net/anime/16498', 'sort_order' => 0]);
 
     patchJson("/api/v1/entries/{$entry->id}", ['sort_order' => 7])
         ->assertOk()
-        ->assertJsonPath('url', 'https://myanimelist.net/anime/16498');
+        ->assertJsonCount(1, 'links')
+        ->assertJsonPath('links.0.url', 'https://myanimelist.net/anime/16498');
 
-    patchJson("/api/v1/entries/{$entry->id}", ['url' => 'https://myanimelist.net/anime/25777'])
+    // The frontend sends saved links back as it got them, with their id
+    patchJson("/api/v1/entries/{$entry->id}", ['links' => [
+        ['tag_ids' => [$aniList->id], 'url' => 'https://anilist.co/anime/16498'],
+        ['id' => 1, 'tag_ids' => [$mal->id], 'url' => 'https://myanimelist.net/anime/16498'],
+    ]])
         ->assertOk()
-        ->assertJsonPath('url', 'https://myanimelist.net/anime/25777');
+        ->assertJsonCount(2, 'links')
+        ->assertJsonPath('links.0.url', 'https://anilist.co/anime/16498')
+        ->assertJsonPath('links.1.tags.0.name', 'MAL');
 
-    patchJson("/api/v1/entries/{$entry->id}", ['url' => null])->assertOk()->assertJsonPath('url', null);
-    assertDatabaseHas('show_entries', ['id' => $entry->id, 'url' => null]);
+    // The old links' tags go with them, so the tag counts stay right
+    assertDatabaseCount('taggables', 2);
+
+    patchJson("/api/v1/entries/{$entry->id}", ['links' => []])->assertOk()->assertJsonPath('links', []);
+    assertDatabaseCount('show_entry_links', 0);
+    assertDatabaseCount('taggables', 0);
+    assertDatabaseHas('tags', ['id' => $mal->id]);
 });
 
-test('an entry link must be a web address', function (mixed $url) {
+test('deleting an entry deletes its links and takes their tags off', function () {
     actingAsAdmin();
     $entry = ShowEntry::factory()->create();
+    $trailer = Tag::factory()->showEntryLink()->create();
+    ShowEntryLink::factory()->for($entry, 'entry')->count(2)->create()->each(fn (ShowEntryLink $link) => $link->tags()->attach($trailer));
 
-    patchJson("/api/v1/entries/{$entry->id}", ['url' => $url])
+    deleteJson("/api/v1/entries/{$entry->id}")->assertNoContent();
+
+    assertDatabaseCount('show_entry_links', 0);
+    assertDatabaseCount('taggables', 0);
+    assertDatabaseHas('tags', ['id' => $trailer->id]);
+});
+
+test('an entry link must be a web address with exactly one link tag', function (Closure $link, string $field) {
+    actingAsAdmin();
+    $entry = ShowEntry::factory()->create();
+    $link = $link();
+
+    patchJson("/api/v1/entries/{$entry->id}", ['links' => [$link]])
         ->assertUnprocessable()
-        ->assertJsonValidationErrors(['url']);
+        ->assertJsonValidationErrors([$field]);
 })->with([
-    'not a link' => ['myanimelist anime 16498'],
-    'another scheme' => ['javascript:alert(1)'],
-    'too long' => ['https://myanimelist.net/'.str_repeat('a', 2048)],
-    'not text' => [[1]],
+    'no link' => [fn (): array => ['tag_ids' => [Tag::factory()->showEntryLink()->create()->id]], 'links.0.url'],
+    'no tag' => [fn (): array => ['url' => 'https://myanimelist.net'], 'links.0.tag_ids'],
+    'an empty tag list' => [fn (): array => ['tag_ids' => [], 'url' => 'https://myanimelist.net'], 'links.0.tag_ids'],
+    'not a link' => [fn (): array => ['url' => 'myanimelist anime 16498'], 'links.0.url'],
+    'another scheme' => [fn (): array => ['url' => 'javascript:alert(1)'], 'links.0.url'],
+    'too long' => [fn (): array => ['url' => 'https://myanimelist.net/'.str_repeat('a', 2048)], 'links.0.url'],
+    'not text' => [fn (): array => ['url' => [1]], 'links.0.url'],
+    'unknown tag' => [fn (): array => ['tag_ids' => [999], 'url' => 'https://myanimelist.net'], 'links.0.tag_ids.0'],
+    'tag not an id' => [fn (): array => ['tag_ids' => ['Trailer'], 'url' => 'https://myanimelist.net'], 'links.0.tag_ids.0'],
+    'tags not a list' => [fn (): array => ['tag_ids' => 5, 'url' => 'https://myanimelist.net'], 'links.0.tag_ids'],
+    'a website tag' => [fn (): array => ['tag_ids' => [Tag::factory()->website()->create()->id], 'url' => 'https://myanimelist.net'], 'links.0.tag_ids.0'],
+    'two tags' => [fn (): array => ['tag_ids' => Tag::factory()->showEntryLink()->count(2)->create()->modelKeys(), 'url' => 'https://myanimelist.net'], 'links.0.tag_ids'],
 ]);
+
+test('an entry holds at most 20 links', function () {
+    actingAsAdmin();
+    $entry = ShowEntry::factory()->create();
+    $links = array_map(fn (int $index): array => ['url' => "https://example.com/{$index}"], range(1, 21));
+
+    patchJson("/api/v1/entries/{$entry->id}", ['links' => $links])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['links']);
+});

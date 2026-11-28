@@ -40,7 +40,7 @@ trait HasWebsiteQuery
                 }
 
                 $query->orWhereHas('tags', function (Builder $query) use ($word) {
-                    CaseInsensitiveLike::where($query, 'website_tags.name', $word);
+                    CaseInsensitiveLike::where($query, 'tags.name', $word);
                 });
             });
         }
@@ -53,7 +53,7 @@ trait HasWebsiteQuery
     {
         foreach (array_map('intval', $ids) as $id) {
             $query->whereHas('tags', function (Builder $query) use ($id) {
-                $query->where('website_tags.id', $id);
+                $query->where('tags.id', $id);
             });
         }
     }
@@ -64,7 +64,7 @@ trait HasWebsiteQuery
     public function scopeWithoutTags(Builder $query, int|string ...$ids): void
     {
         $query->whereDoesntHave('tags', function (Builder $query) use ($ids) {
-            $query->whereIn('website_tags.id', array_map('intval', $ids));
+            $query->whereIn('tags.id', array_map('intval', $ids));
         });
     }
 
