@@ -13,3 +13,4 @@ paths:
 - Enums validate with `Rule::enum(XType::class)`.
 - List items that must be unique get `distinct:ignore_case` on the `.*` rule in both Store and Update, so duplicates return 422 instead of being merged silently.
 - Use `prepareForValidation()` or `withValidator()` only when the endpoint genuinely needs them.
+- The frontend copies each limit (`max:` on a string or an array) into a constant in `src/interfaces/api/requests/<resource>RequestLimits.ts`. A new or changed limit changes that constant in the same ticket.
