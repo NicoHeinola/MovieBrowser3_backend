@@ -27,7 +27,7 @@ trait HasShowQuery
             AllowedFilter::custom('preview_url', new MetadataFilter),
             AllowedFilter::scope('search', 'search'),
             AllowedFilter::custom('title', new MetadataFilter, 'titles.title'),
-            AllowedFilter::custom('categories.value', new MetadataFilter, 'categories.value'),
+            AllowedFilter::scope('tags.id', 'withTags'),
             AllowedFilter::scope('has_watch_progress', 'withWatchProgress'),
             AllowedFilter::scope('watch_status', 'withWatchStatus'),
             AllowedFilter::scope('entry_watch_status', 'withEntryWatchStatus'),
@@ -35,7 +35,7 @@ trait HasShowQuery
             AllowedFilter::scope('max_episode_count', 'withMaxEpisodeCount'),
             AllowedFilter::scope('has_missing_video_file', 'withMissingVideoFile'),
             AllowedFilter::scope('has_lost_video_file', 'withLostVideoFile'),
-            AllowedFilter::scope('exclude_categories', 'withoutCategories'),
+            AllowedFilter::scope('exclude_tags', 'withoutTags'),
             AllowedFilter::scope('exclude_watch_status', 'withoutWatchStatus'),
             AllowedFilter::scope('exclude_entry_watch_status', 'withoutEntryWatchStatus'),
             AllowedFilter::scope('link_tags', 'withLinkTags'),
@@ -48,7 +48,7 @@ trait HasShowQuery
      */
     public function scopeSearch(Builder $query, string ...$terms): void
     {
-        $relatedColumns = ['titles' => 'show_titles.title', 'categories' => 'categories.name', 'entries' => 'show_entries.name'];
+        $relatedColumns = ['titles' => 'show_titles.title', 'tags' => 'tags.name', 'entries' => 'show_entries.name'];
 
         foreach (CaseInsensitiveLike::words(...$terms) as $word) {
             $query->where(function (Builder $query) use ($relatedColumns, $word) {
@@ -153,16 +153,6 @@ trait HasShowQuery
         if ($value === true || $value === 'true') {
             $query->whereHas('episodes', fn (Builder $query) => $query->lostVideoFile());
         }
-    }
-
-    /**
-     * Shows with none of the given category values.
-     */
-    public function scopeWithoutCategories(Builder $query, string ...$values): void
-    {
-        $query->whereDoesntHave('categories', function (Builder $query) use ($values) {
-            $query->whereIn('value', $values);
-        });
     }
 
     /**

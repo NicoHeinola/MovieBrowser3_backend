@@ -3,13 +3,13 @@
 use App\Enums\VlcLaunchCode;
 use App\Exceptions\VlcLaunchException;
 use App\Http\Resources\Validation\ValidationErrorResource;
-use App\Models\Category\Category;
 use App\Models\Episode\Episode;
 use App\Models\Setting\Setting;
 use App\Models\Show\Show;
 use App\Models\ShowTitle\ShowTitle;
 use App\Models\Tag\Tag;
 use App\Models\User\User;
+use App\Models\Website\Website;
 use Illuminate\Validation\ValidationException;
 
 use function Pest\Laravel\deleteJson;
@@ -26,7 +26,7 @@ test('a guest gets a code instead of a sentence', function () {
 test('a default validation rule goes out as a code with no message', function () {
     actingAsAdmin();
 
-    postJson('/api/v1/categories', ['value' => 'drama'])
+    postJson('/api/v1/tags', ['type' => 'show'])
         ->assertUnprocessable()
         ->assertExactJson([
             'code' => 'required',
@@ -38,21 +38,21 @@ test('a default validation rule goes out as a code with no message', function ()
 test('empty params encode as an object', function () {
     actingAsAdmin();
 
-    $body = postJson('/api/v1/categories', ['value' => 'drama'])->getContent();
+    $body = postJson('/api/v1/tags', ['type' => 'show'])->getContent();
 
     expect($body)->toContain('"params":{}')->not->toContain('"params":[]');
 });
 
 test('max sends its limit and unique keeps its table out of the params', function () {
     actingAsAdmin();
-    Category::factory()->create(['value' => 'drama']);
+    Website::factory()->create(['url' => 'https://example.com']);
 
-    postJson('/api/v1/categories', ['name' => str_repeat('a', 256), 'value' => 'drama'])
+    postJson('/api/v1/websites', ['url' => 'https://example.com', 'title' => str_repeat('a', 256)])
         ->assertUnprocessable()
-        ->assertJsonPath('code', 'max')
-        ->assertJsonPath('params.value', '255')
-        ->assertJsonPath('errors.value.0.code', 'unique')
-        ->assertJsonPath('errors.value.0.params', []);
+        ->assertJsonPath('errors.title.0.code', 'max')
+        ->assertJsonPath('errors.title.0.params.value', '255')
+        ->assertJsonPath('errors.url.0.code', 'unique')
+        ->assertJsonPath('errors.url.0.params', []);
 });
 
 test('a rule object goes out under its own code', function () {

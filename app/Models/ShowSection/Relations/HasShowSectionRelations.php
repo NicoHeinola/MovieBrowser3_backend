@@ -2,13 +2,16 @@
 
 namespace App\Models\ShowSection\Relations;
 
-use App\Models\Category\Category;
+use App\Models\Tag\Tag;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 trait HasShowSectionRelations
 {
-    public function category(): BelongsTo
+    /**
+     * The show tag (category) whose shows the section lists.
+     */
+    public function tag(): BelongsTo
     {
-        return $this->belongsTo(Category::class);
+        return $this->belongsTo(Tag::class);
     }
 }

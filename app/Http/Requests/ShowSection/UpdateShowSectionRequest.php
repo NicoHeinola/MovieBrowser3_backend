@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests\ShowSection;
 
-use App\Models\Category\Category;
+use App\Enums\TagType;
 use App\Models\ShowSection\ShowSection;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -18,12 +18,12 @@ class UpdateShowSectionRequest extends FormRequest
         $showSection = $this->route('show_section');
 
         return [
-            'category_id' => [
+            'tag_id' => [
                 'sometimes',
                 'required',
                 'integer',
-                Rule::exists(Category::class, 'id'),
-                Rule::unique('show_sections', 'category_id')->ignore($showSection?->id),
+                Rule::exists('tags', 'id')->where('type', TagType::Show->value),
+                Rule::unique('show_sections', 'tag_id')->ignore($showSection?->id),
             ],
             'description' => ['sometimes', 'nullable', 'string'],
             'sort_order' => ['sometimes', 'required', 'integer', 'min:0'],

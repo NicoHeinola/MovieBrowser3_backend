@@ -19,7 +19,7 @@ class ShowSectionController extends Controller
 {
     public function index(): JsonResponse
     {
-        $sections = QueryBuilder::for(ShowSection::query()->with('category')->orderBy('sort_order')->orderBy('id'))
+        $sections = QueryBuilder::for(ShowSection::query()->with('tag')->orderBy('sort_order')->orderBy('id'))
             ->allowedFilters(...ShowSection::getAllowedFilters())
             ->allowedSorts(...ShowSection::getAllowedSorts())
             ->jsonPaginate();
@@ -31,12 +31,12 @@ class ShowSectionController extends Controller
     {
         $section = $action->handle(CreateShowSectionData::from($request->validated()));
 
-        return ShowSectionResource::make($section->load('category'))->response()->setStatusCode(201);
+        return ShowSectionResource::make($section->load('tag'))->response()->setStatusCode(201);
     }
 
     public function show(ShowSection $showSection): JsonResponse
     {
-        return ShowSectionResource::make($showSection->load('category'))->response();
+        return ShowSectionResource::make($showSection->load('tag'))->response();
     }
 
     public function update(ShowSection $showSection, UpdateShowSectionRequest $request, UpdateShowSectionAction $action): JsonResponse
@@ -46,7 +46,7 @@ class ShowSectionController extends Controller
             'show_section' => $showSection,
         ]));
 
-        return ShowSectionResource::make($updatedSection->load('category'))->response();
+        return ShowSectionResource::make($updatedSection->load('tag'))->response();
     }
 
     public function destroy(ShowSection $showSection, DeleteShowSectionAction $action): Response

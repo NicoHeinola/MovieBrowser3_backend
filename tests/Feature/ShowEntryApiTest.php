@@ -316,7 +316,7 @@ test('an entry can hold links to outside pages, in order, and starts without any
         ->assertCreated()
         ->assertJsonCount(3, 'links')
         ->assertJsonPath('links.0.tag_ids', [$trailer->id])
-        ->assertJsonPath('links.0.tags', [['id' => $trailer->id, 'name' => 'Trailer']])
+        ->assertJsonPath('links.0.tags', [['id' => $trailer->id, 'name' => 'Trailer', 'icon' => null]])
         ->assertJsonPath('links.0.url', 'https://youtube.com/watch?v=abc')
         ->assertJsonPath('links.1.tag_ids', [$mal->id])
         ->assertJsonPath('links.1.url', 'https://myanimelist.net/anime/25777')

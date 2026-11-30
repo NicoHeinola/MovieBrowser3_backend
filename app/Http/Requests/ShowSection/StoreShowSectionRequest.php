@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests\ShowSection;
 
-use App\Models\Category\Category;
+use App\Enums\TagType;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -14,7 +14,7 @@ class StoreShowSectionRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'category_id' => ['required', 'integer', Rule::exists(Category::class, 'id'), Rule::unique('show_sections', 'category_id')],
+            'tag_id' => ['required', 'integer', Rule::exists('tags', 'id')->where('type', TagType::Show->value), Rule::unique('show_sections', 'tag_id')],
             'description' => ['nullable', 'string'],
             'sort_order' => ['required', 'integer', 'min:0'],
         ];

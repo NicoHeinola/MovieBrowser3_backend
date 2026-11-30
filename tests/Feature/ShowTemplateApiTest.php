@@ -1,6 +1,6 @@
 <?php
 
-use App\Models\Category\Category;
+use App\Models\Tag\Tag;
 use App\Models\User\User;
 use Saloon\Http\Faking\MockResponse;
 use Saloon\Laravel\Facades\Saloon;
@@ -85,11 +85,13 @@ test('a nekoBT movie page becomes a show template too, keeping only Latin-script
         ]);
 });
 
-test('genres match categories by name or value, ignoring case, and the rest are listed', function () {
+test('genres match categories by name, ignoring case, and the rest are listed', function () {
     actingAsAdmin();
-    $action = Category::factory()->create(['name' => 'action', 'value' => 'action']);
-    $scienceFiction = Category::factory()->create(['name' => 'Science fiction', 'value' => 'sci-fi']);
-    Category::factory()->create(['name' => 'Romance', 'value' => 'romance']);
+    $action = Tag::factory()->show()->create(['name' => 'action']);
+    $scienceFiction = Tag::factory()->show()->create(['name' => 'sci-fi']);
+    Tag::factory()->show()->create(['name' => 'Romance']);
+    // Only categories match: a link tag with a genre's name is no category
+    Tag::factory()->showEntryLink()->create(['name' => 'Fantasy']);
     Saloon::fake(['nekobt.test/*' => MockResponse::make(nekoBtMediaAnswer('series', function (array $answer): array {
         $answer['data']['genres'] = ['Action', 'Sci-Fi', 'Fantasy'];
 
@@ -98,7 +100,7 @@ test('genres match categories by name or value, ignoring case, and the rest are 
 
     getJson(showTemplateUrl('https://nekobt.test/media/s1453'))
         ->assertOk()
-        ->assertJsonPath('categories.*.id', [$action->id, $scienceFiction->id])
+        ->assertJsonPath('tags.*.id', [$action->id, $scienceFiction->id])
         ->assertJsonPath('unmatched_genres', ['Fantasy']);
 });
 
@@ -191,7 +193,7 @@ test('when nekoBT can not answer the template is unavailable', function (callabl
 
 test('a MAL anime page becomes a show template', function () {
     actingAsAdmin();
-    $action = Category::factory()->create(['name' => 'Action', 'value' => 'action']);
+    $action = Tag::factory()->show()->create(['name' => 'Action']);
     Saloon::fake(['mal.test/anime/16498' => MockResponse::make(malAnimePage(16498))]);
 
     getJson(showTemplateUrl('https://mal.test/anime/16498/Shingeki_no_Kyojin'))
@@ -207,7 +209,7 @@ test('a MAL anime page becomes a show template', function () {
         ->assertJsonPath('banner_url', null)
         ->assertJsonPath('card_image_url', 'https://cdn.myanimelist.net/images/anime/10/47347l.jpg')
         ->assertJsonPath('preview_url', null)
-        ->assertJsonPath('categories.0.id', $action->id)
+        ->assertJsonPath('tags.0.id', $action->id)
         // Genres, themes and the demographic
         ->assertJsonPath('unmatched_genres', ['Award Winning', 'Drama', 'Suspense', 'Gore', 'Military', 'Survival', 'Shounen']);
 });

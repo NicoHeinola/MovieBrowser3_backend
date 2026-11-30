@@ -3,7 +3,6 @@
 use App\Http\Controllers\AppVersionController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BackupController;
-use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\DashboardStatsController;
 use App\Http\Controllers\DownloadController;
 use App\Http\Controllers\DownloadFilesController;
@@ -16,7 +15,6 @@ use App\Http\Controllers\SettingController;
 use App\Http\Controllers\SetupCheckController;
 use App\Http\Controllers\SetupCompletionController;
 use App\Http\Controllers\SetupController;
-use App\Http\Controllers\ShowCategoryController;
 use App\Http\Controllers\ShowController;
 use App\Http\Controllers\ShowEntryController;
 use App\Http\Controllers\ShowEntryWatchStatusController;
@@ -47,7 +45,8 @@ Route::prefix('v1')->group(function (): void {
     Route::middleware('auth:sanctum')->group(function (): void {
         Route::patch('users/{user}', [UserController::class, 'update'])->name('users.update');
         Route::get('settings', [SettingController::class, 'index'])->name('settings.index');
-        Route::apiResource('categories', CategoryController::class)->only(['index', 'show']);
+        // TagPolicy lets every user read the show tags (categories), for the show search and Home
+        Route::apiResource('tags', TagController::class)->only(['index', 'show']);
         Route::apiResource('show-sections', ShowSectionController::class)->only(['index', 'show']);
         Route::apiResource('shows', ShowController::class)->only(['index', 'show']);
         Route::apiSingleton('show-entries.watch-status', ShowEntryWatchStatusController::class)->only(['update', 'destroy'])->destroyable();
@@ -61,10 +60,7 @@ Route::prefix('v1')->group(function (): void {
     });
 
     Route::middleware(['auth:sanctum', 'admin'])->group(function (): void {
-        Route::apiResource('categories', CategoryController::class)->except(['index', 'show']);
         Route::apiResource('show-sections', ShowSectionController::class)->except(['index', 'show']);
-        Route::post('shows/{show}/categories', [ShowCategoryController::class, 'store'])->name('shows.categories.store');
-        Route::delete('shows/{show}/categories/{category}', [ShowCategoryController::class, 'destroy'])->name('shows.categories.destroy');
 
         // `video-files-idle`: writes that move, store or delete video files wait for a video base folder move to end
         Route::delete('shows', [ShowController::class, 'destroyMany'])->name('shows.destroy-many')->middleware('video-files-idle');
@@ -81,7 +77,7 @@ Route::prefix('v1')->group(function (): void {
         Route::patch('settings/{setting}', [SettingController::class, 'update'])->name('settings.update');
 
         Route::apiResource('websites', WebsiteController::class);
-        Route::apiResource('tags', TagController::class);
+        Route::apiResource('tags', TagController::class)->except(['index', 'show']);
 
         Route::apiResource('nekobt-torrents', NekoBtTorrentController::class)->only(['index']);
         // Torrents handed to qBittorrent, admin only like the torrent search; reading one asks qBittorrent

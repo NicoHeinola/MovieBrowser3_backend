@@ -1,7 +1,7 @@
 <?php
 
-use App\Models\Category\Category;
 use App\Models\ShowSection\ShowSection;
+use App\Models\Tag\Tag;
 use App\Models\User\User;
 
 use function Pest\Laravel\assertDatabaseHas;
@@ -19,7 +19,7 @@ test('show section endpoints require authentication', function () {
     getJson("/api/v1/show-sections/{$section->id}")->assertUnauthorized();
 
     postJson('/api/v1/show-sections', [
-        'category_id' => $section->category_id,
+        'tag_id' => $section->tag_id,
         'description' => 'Top picks',
         'sort_order' => 0,
     ])->assertUnauthorized();
@@ -50,7 +50,7 @@ test('authenticated non-admin users can read show sections but cannot write', fu
         ->assertJsonPath('id', $section->id);
 
     postJson('/api/v1/show-sections', [
-        'category_id' => Category::factory()->create()->id,
+        'tag_id' => Tag::factory()->show()->create()->id,
         'description' => 'Top picks',
         'sort_order' => 1,
     ])->assertForbidden();
@@ -81,25 +81,22 @@ test('show sections are listed in ascending sort order', function () {
 test('an admin can create a show section', function () {
     actingAsAdmin();
 
-    $category = Category::factory()->create([
-        'name' => 'Drama',
-        'value' => 'drama',
-    ]);
+    $category = Tag::factory()->show()->create(['name' => 'Drama']);
 
     postJson('/api/v1/show-sections', [
-        'category_id' => $category->id,
+        'tag_id' => $category->id,
         'description' => 'Best drama picks right now.',
         'sort_order' => 4,
     ])
         ->assertCreated()
-        ->assertJsonPath('category_id', $category->id)
+        ->assertJsonPath('tag_id', $category->id)
         ->assertJsonPath('description', 'Best drama picks right now.')
         ->assertJsonPath('sort_order', 4)
-        ->assertJsonPath('category.id', $category->id)
-        ->assertJsonPath('category.name', 'Drama');
+        ->assertJsonPath('tag.id', $category->id)
+        ->assertJsonPath('tag.name', 'Drama');
 
     assertDatabaseHas('show_sections', [
-        'category_id' => $category->id,
+        'tag_id' => $category->id,
         'description' => 'Best drama picks right now.',
         'sort_order' => 4,
     ]);
@@ -142,24 +139,35 @@ test('an admin can delete a show section', function () {
     ]);
 });
 
+test('a show section takes only a show tag', function () {
+    actingAsAdmin();
+
+    postJson('/api/v1/show-sections', [
+        'tag_id' => Tag::factory()->website()->create()->id,
+        'sort_order' => 0,
+    ])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['tag_id']);
+});
+
 test('store show section validates required fields and category uniqueness', function () {
     actingAsAdmin();
 
-    $category = Category::factory()->create();
+    $category = Tag::factory()->show()->create();
     ShowSection::factory()->create([
-        'category_id' => $category->id,
+        'tag_id' => $category->id,
     ]);
 
     postJson('/api/v1/show-sections', [
-        'category_id' => $category->id,
+        'tag_id' => $category->id,
         'sort_order' => -1,
     ])
         ->assertUnprocessable()
-        ->assertJsonValidationErrors(['category_id', 'sort_order']);
+        ->assertJsonValidationErrors(['tag_id', 'sort_order']);
 
     postJson('/api/v1/show-sections', [
         'description' => 'Missing required fields',
     ])
         ->assertUnprocessable()
-        ->assertJsonValidationErrors(['category_id', 'sort_order']);
+        ->assertJsonValidationErrors(['tag_id', 'sort_order']);
 });

@@ -47,28 +47,6 @@ trait HasWebsiteQuery
     }
 
     /**
-     * Websites with every one of the given tag ids; non-numeric ids match nothing.
-     */
-    public function scopeWithTags(Builder $query, int|string ...$ids): void
-    {
-        foreach (array_map('intval', $ids) as $id) {
-            $query->whereHas('tags', function (Builder $query) use ($id) {
-                $query->where('tags.id', $id);
-            });
-        }
-    }
-
-    /**
-     * Websites with none of the given tag ids; non-numeric ids are ignored.
-     */
-    public function scopeWithoutTags(Builder $query, int|string ...$ids): void
-    {
-        $query->whereDoesntHave('tags', function (Builder $query) use ($ids) {
-            $query->whereIn('tags.id', array_map('intval', $ids));
-        });
-    }
-
-    /**
      * @return array<int, string|AllowedSort>
      */
     public static function getAllowedSorts(): array

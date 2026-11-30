@@ -2,7 +2,6 @@
 
 use App\Actions\Episode\VideoFile\Path\ResolveEpisodeVideoPathAction;
 use App\Actions\Show\DeleteShowsAction;
-use App\Models\Category\Category;
 use App\Models\Episode\Episode;
 use App\Models\Setting\Setting;
 use App\Models\Show\Show;
@@ -89,6 +88,51 @@ test('an admin can create a show', function () {
         'preview_url' => null,
         'description' => 'A group of office workers whose memories have been surgically divided between their work and personal lives.',
     ]);
+});
+
+test('a show is created with its categories', function () {
+    actingAsAdmin();
+
+    $drama = Tag::factory()->show()->create(['name' => 'Drama', 'icon' => 'mdi-drama-masks']);
+    $action = Tag::factory()->show()->create(['name' => 'Action']);
+
+    postJson('/api/v1/shows', [
+        'banner_url' => 'https://cdn.example.com/banner.jpg',
+        'card_image_url' => 'https://cdn.example.com/card.jpg',
+        'tag_ids' => [$drama->id, $action->id],
+    ])
+        ->assertCreated()
+        ->assertJsonPath('tags', [
+            ['id' => $action->id, 'name' => 'Action', 'icon' => $action->icon],
+            ['id' => $drama->id, 'name' => 'Drama', 'icon' => 'mdi-drama-masks'],
+        ]);
+});
+
+test('tag ids replace the show\'s tags, and leaving them out keeps them', function () {
+    actingAsAdmin();
+
+    [$drama, $action, $comedy] = Tag::factory()->show()->count(3)->create();
+    $show = Show::factory()->create();
+    $show->tags()->attach([$drama->id, $action->id]);
+
+    patchJson("/api/v1/shows/{$show->id}", ['tag_ids' => [$action->id, $comedy->id]])
+        ->assertOk()
+        ->assertJsonPath('tags.*.id', collect([$action, $comedy])->sortBy(fn (Tag $tag): string => mb_strtolower($tag->name))->pluck('id')->all());
+
+    patchJson("/api/v1/shows/{$show->id}", ['description' => 'Kept'])->assertOk()->assertJsonCount(2, 'tags');
+
+    patchJson("/api/v1/shows/{$show->id}", ['tag_ids' => []])->assertOk()->assertJsonCount(0, 'tags');
+});
+
+test('a show takes only show tags', function () {
+    actingAsAdmin();
+
+    $show = Show::factory()->create();
+    $linkTag = Tag::factory()->showEntryLink()->create();
+
+    patchJson("/api/v1/shows/{$show->id}", ['tag_ids' => [$linkTag->id]])
+        ->assertUnprocessable()
+        ->assertJsonPath('errors', ['tag_ids.0' => [['code' => 'exists', 'params' => []]]]);
 });
 
 test('an admin can list and fetch shows with titles', function () {
@@ -208,7 +252,7 @@ test('show search matches the description, titles, category names and entry name
     Show::factory()->create(['description' => null]);
 
     ShowTitle::factory()->for($titled)->create(['title' => 'Alternative Kitchen Name', 'is_primary' => false]);
-    $categorized->categories()->attach(Category::factory()->create(['name' => 'Thriller']));
+    $categorized->tags()->attach(Tag::factory()->show()->create(['name' => 'Thriller']));
     ShowEntry::factory()->for($withEntry)->create(['name' => 'Mugen Train']);
 
     getJson('/api/v1/shows?filter[search]=CHICAGO')
@@ -240,7 +284,7 @@ test('show search needs every word to match, each in any field', function () {
 
     ShowTitle::factory()->for($match)->primary()->create(['title' => 'The Bear']);
     ShowTitle::factory()->for($titleOnly)->primary()->create(['title' => 'Bear Grylls']);
-    $match->categories()->attach(Category::factory()->create(['name' => 'Drama']));
+    $match->tags()->attach(Tag::factory()->show()->create(['name' => 'Drama']));
 
     getJson('/api/v1/shows?filter[search]='.urlencode('  drama   bear chicago '))
         ->assertOk()
@@ -255,18 +299,18 @@ test('show search needs every word to match, each in any field', function () {
 test('show search stays inside the other filters', function () {
     actingAsAdmin();
 
-    $anime = Category::factory()->create(['value' => 'anime']);
+    $anime = Tag::factory()->show()->create(['name' => 'Anime']);
     $inCategory = Show::factory()->create(['description' => 'Pirates at sea']);
     $outsideCategory = Show::factory()->create(['description' => 'Pirates in the Caribbean']);
 
-    $inCategory->categories()->attach($anime);
+    $inCategory->tags()->attach($anime);
 
-    getJson('/api/v1/shows?filter[search]=pirates&filter[categories.value]=anime')
+    getJson("/api/v1/shows?filter[search]=pirates&filter[tags.id]={$anime->id}")
         ->assertOk()
         ->assertJsonCount(1, 'data')
         ->assertJsonPath('data.0.id', $inCategory->id);
 
-    getJson('/api/v1/shows?filter[search]=pirates&filter[exclude_categories]=anime')
+    getJson("/api/v1/shows?filter[search]=pirates&filter[exclude_tags]={$anime->id}")
         ->assertOk()
         ->assertJsonCount(1, 'data')
         ->assertJsonPath('data.0.id', $outsideCategory->id);
@@ -405,6 +449,22 @@ test('deleting a show takes the tags off its entries\' links', function () {
     assertDatabaseHas('taggables', ['taggable_id' => $otherLink->id, 'tag_id' => $trailer->id]);
 });
 
+test('deleting a show takes its categories off it, which stay', function () {
+    actingAsAdmin();
+
+    $drama = Tag::factory()->show()->create();
+    $show = Show::factory()->create();
+    $show->tags()->attach($drama);
+    $other = Show::factory()->create();
+    $other->tags()->attach($drama);
+
+    deleteJson("/api/v1/shows/{$show->id}")->assertNoContent();
+
+    assertDatabaseMissing('taggables', ['taggable_type' => 'show', 'taggable_id' => $show->id]);
+    assertDatabaseHas('taggables', ['taggable_type' => 'show', 'taggable_id' => $other->id, 'tag_id' => $drama->id]);
+    assertDatabaseHas('tags', ['id' => $drama->id]);
+});
+
 test('an admin can delete multiple shows at once', function () {
     actingAsAdmin();
 
@@ -499,44 +559,44 @@ test('filter values containing commas are matched literally', function () {
 test('multiple filter values can be passed as an array', function () {
     actingAsAdmin();
 
-    $action = Category::factory()->create(['value' => 'action']);
-    $comedy = Category::factory()->create(['value' => 'comedy']);
+    $action = Tag::factory()->show()->create(['name' => 'Action']);
+    $comedy = Tag::factory()->show()->create(['name' => 'Comedy']);
 
     $both = Show::factory()->create();
-    $both->categories()->attach([$action->id, $comedy->id]);
+    $both->tags()->attach([$action->id, $comedy->id]);
     $actionOnly = Show::factory()->create();
-    $actionOnly->categories()->attach($action->id);
+    $actionOnly->tags()->attach($action->id);
 
-    getJson('/api/v1/shows?filter[categories.value][]=action&filter[categories.value][]=comedy')
+    getJson("/api/v1/shows?filter[tags.id][]={$action->id}&filter[tags.id][]={$comedy->id}")
         ->assertOk()
         ->assertJsonCount(1, 'data')
         ->assertJsonPath('data.0.id', $both->id);
 });
 
-test('shows can exclude category values', function () {
+test('shows can exclude categories', function () {
     actingAsAdmin();
 
-    $horror = Category::factory()->create(['value' => 'horror']);
-    $romance = Category::factory()->create(['value' => 'romance']);
-    $action = Category::factory()->create(['value' => 'action']);
+    $horror = Tag::factory()->show()->create(['name' => 'Horror']);
+    $romance = Tag::factory()->show()->create(['name' => 'Romance']);
+    $action = Tag::factory()->show()->create(['name' => 'Action']);
 
     $horrorAction = Show::factory()->create();
-    $horrorAction->categories()->attach([$horror->id, $action->id]);
+    $horrorAction->tags()->attach([$horror->id, $action->id]);
     $romanceShow = Show::factory()->create();
-    $romanceShow->categories()->attach($romance->id);
+    $romanceShow->tags()->attach($romance->id);
     $actionOnly = Show::factory()->create();
-    $actionOnly->categories()->attach($action->id);
+    $actionOnly->tags()->attach($action->id);
     $uncategorized = Show::factory()->create();
 
-    getJson('/api/v1/shows?filter[exclude_categories]=horror&sort=id')
+    getJson("/api/v1/shows?filter[exclude_tags]={$horror->id}&sort=id")
         ->assertOk()
         ->assertJsonPath('data.*.id', [$romanceShow->id, $actionOnly->id, $uncategorized->id]);
 
-    getJson('/api/v1/shows?filter[exclude_categories][]=horror&filter[exclude_categories][]=romance&sort=id')
+    getJson("/api/v1/shows?filter[exclude_tags][]={$horror->id}&filter[exclude_tags][]={$romance->id}&sort=id")
         ->assertOk()
         ->assertJsonPath('data.*.id', [$actionOnly->id, $uncategorized->id]);
 
-    getJson('/api/v1/shows?filter[categories.value]=action&filter[exclude_categories]=horror')
+    getJson("/api/v1/shows?filter[tags.id]={$action->id}&filter[exclude_tags]={$horror->id}")
         ->assertOk()
         ->assertJsonPath('data.*.id', [$actionOnly->id]);
 });

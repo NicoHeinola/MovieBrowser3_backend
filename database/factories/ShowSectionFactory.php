@@ -2,8 +2,8 @@
 
 namespace Database\Factories;
 
-use App\Models\Category\Category;
 use App\Models\ShowSection\ShowSection;
+use App\Models\Tag\Tag;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -19,7 +19,7 @@ class ShowSectionFactory extends Factory
     public function definition(): array
     {
         return [
-            'category_id' => Category::factory(),
+            'tag_id' => Tag::factory()->show(),
             'description' => fake()->boolean() ? fake()->sentence() : null,
             'sort_order' => fake()->unique()->numberBetween(0, 100000),
         ];

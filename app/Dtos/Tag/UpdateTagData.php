@@ -14,5 +14,6 @@ class UpdateTagData extends Data
     public function __construct(
         public Tag $tag,
         public string|Optional $name,
+        public string|Optional|null $icon,
     ) {}
 }

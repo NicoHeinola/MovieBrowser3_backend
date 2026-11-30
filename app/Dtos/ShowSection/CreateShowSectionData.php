@@ -7,7 +7,7 @@ use Spatie\LaravelData\Data;
 class CreateShowSectionData extends Data
 {
     public function __construct(
-        public int $categoryId,
+        public int $tagId,
         public ?string $description,
         public int $sortOrder,
     ) {}

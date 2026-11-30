@@ -1,13 +1,13 @@
 ---
 name: crud-resource
-description: Scaffolds or extends an API resource or endpoint in this Laravel backend (migration, model + Query/Relations traits, factory, DTOs, actions, form requests, resource, controller, routes, Pest feature test). Use when adding a new entity or endpoint set like categories, show-sections or a nested child of shows, or when adding or refactoring a single endpoint on an existing resource. For a column, relation or filter without a new endpoint, use `eloquent-schema-workflow`.
+description: Scaffolds or extends an API resource or endpoint in this Laravel backend (migration, model + Query/Relations traits, factory, DTOs, actions, form requests, resource, controller, routes, Pest feature test). Use when adding a new entity or endpoint set like tags, show-sections or a nested child of shows, or when adding or refactoring a single endpoint on an existing resource. For a column, relation or filter without a new endpoint, use `eloquent-schema-workflow`.
 ---
 
 # CRUD Resource
 
 Build or extend a vertical slice for a domain `X` (StudlyCase `ShowSection`, table `show_sections`, URI `show-sections`). The rules for each layer load when you open its files; this skill gives the order. Read the closest existing slice first and copy its shape:
 
-- Top-level resource: `Category` (simplest) or `ShowSection`
+- Top-level resource: `Tag` (simplest) or `ShowSection`
 - Shallow child of `shows`: `ShowLink`, `ShowTitle` or `ShowEntry`
 - Enum column: `ShowLink` (`app/Enums/ShowLinkType.php`)
 - One-per-parent singleton: `ShowEntryWatchStatus`

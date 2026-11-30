@@ -6,9 +6,10 @@ use App\Actions\ShowLink\CreateShowLinkAction;
 use App\Dtos\ShowLink\CreateShowLinkData;
 use App\Enums\ShowEntryType;
 use App\Enums\ShowLinkType;
-use App\Models\Category\Category;
+use App\Enums\TagType;
 use App\Models\Show\Show;
 use App\Models\ShowTitle\ShowTitle;
+use App\Models\Tag\Tag;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -23,7 +24,7 @@ class ShowSeeder extends Seeder
     {
         $existingTitles = ShowTitle::query()->where('is_primary', true)->pluck('title');
         $newShows = $catalog->shows()->except($existingTitles);
-        $categoryIds = Category::query()->pluck('id', 'value');
+        $categoryIds = Tag::query()->where('type', TagType::Show)->pluck('id', 'name');
 
         DB::transaction(function () use ($newShows, $categoryIds): void {
             $shows = $newShows->map(fn (array $data): Show => $this->seedShow($data, $categoryIds->only($data['categories'])->values()->all()));
@@ -45,7 +46,7 @@ class ShowSeeder extends Seeder
             'description' => $data['description'],
         ]);
 
-        $show->categories()->attach($categoryIds);
+        $show->tags()->attach($categoryIds);
 
         foreach ($data['titles'] as $index => $title) {
             $show->titles()->create(['title' => $title, 'is_primary' => $index === 0]);

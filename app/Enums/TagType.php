@@ -2,18 +2,20 @@
 
 namespace App\Enums;
 
+use App\Models\Show\Show;
 use App\Models\ShowEntryLink\ShowEntryLink;
 use App\Models\Website\Website;
 use Illuminate\Database\Eloquent\Model;
 
 /**
  * What a tag goes on. Each type has its own list of names. The value is also the morph alias of the model in
- * `taggables`.
+ * `taggables`. The app calls the tags of shows categories.
  */
 enum TagType: string
 {
     case Website = 'website';
     case ShowEntryLink = 'show_entry_link';
+    case Show = 'show';
 
     /**
      * @return class-string<Model>
@@ -23,6 +25,7 @@ enum TagType: string
         return match ($this) {
             self::Website => Website::class,
             self::ShowEntryLink => ShowEntryLink::class,
+            self::Show => Show::class,
         };
     }
 

@@ -13,11 +13,10 @@ trait HasShowSectionQuery
     public static function getAllowedFilters(): array
     {
         return [
-            AllowedFilter::custom('category_id', new MetadataFilter),
+            AllowedFilter::custom('tag_id', new MetadataFilter),
             AllowedFilter::custom('description', new MetadataFilter),
             AllowedFilter::custom('sort_order', new MetadataFilter),
-            AllowedFilter::custom('category.name', new MetadataFilter),
-            AllowedFilter::custom('category.value', new MetadataFilter),
+            AllowedFilter::custom('tag.name', new MetadataFilter),
         ];
     }
 
@@ -26,6 +25,6 @@ trait HasShowSectionQuery
      */
     public static function getAllowedSorts(): array
     {
-        return ['id', 'category_id', 'sort_order', 'created_at', 'updated_at'];
+        return ['id', 'tag_id', 'sort_order', 'created_at', 'updated_at'];
     }
 }

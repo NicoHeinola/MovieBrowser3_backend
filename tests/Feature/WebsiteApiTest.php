@@ -53,7 +53,7 @@ test('an admin can list and view websites', function () {
         ->assertOk()
         ->assertJsonPath('id', $website->id)
         ->assertJsonPath('url', 'https://a.example.com')
-        ->assertJsonPath('tags', [['id' => $tag->id, 'name' => 'tools']]);
+        ->assertJsonPath('tags', [['id' => $tag->id, 'name' => 'tools', 'icon' => null]]);
 });
 
 test('an admin can create a website with tags', function () {

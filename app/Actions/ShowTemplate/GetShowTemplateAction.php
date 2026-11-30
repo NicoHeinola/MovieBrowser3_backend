@@ -4,10 +4,10 @@ namespace App\Actions\ShowTemplate;
 
 use App\Dtos\ShowTemplate\MatchedShowTemplateData;
 use App\Dtos\ShowTemplate\ShowTemplateData;
+use App\Enums\TagType;
 use App\Exceptions\ShowTemplateNotFoundException;
 use App\Exceptions\ShowTemplateUnavailableException;
-use App\Models\Category\Category;
-use Illuminate\Support\Str;
+use App\Models\Tag\Tag;
 use LogicException;
 use Lorisleiva\Actions\Concerns\AsAction;
 
@@ -17,7 +17,7 @@ class GetShowTemplateAction
 
     /**
      * The show behind a link, from the first template source that supports it, with its genres matched to the app's
-     * categories by name or value, ignoring case, in the source's genre order.
+     * categories (show tags) by name, ignoring case, in the source's genre order.
      *
      * The link must be one a source reads; the request checks that (`ShowTemplateUrl`), so it is checked once.
      *
@@ -31,19 +31,15 @@ class GetShowTemplateAction
 
         $template = $this->withKeptTitles($source->getShowTemplate($url));
 
-        // A genre matches a category whose name it equals, or whose value it equals once slugged ("Sci-Fi" → "sci-fi")
-        $matches = fn (Category $category, string $genre): bool => mb_strtolower($category->name) === mb_strtolower($genre)
-            || $category->value === Str::slug($genre);
-
-        // Each genre with the category it matches, if any, in the source's genre order
-        $categories = Category::query()->get();
-        $genreCategories = collect($template->genres)->map(fn (string $genre): array => [
+        // Each genre with the show tag of the same name, ignoring case, if any, in the source's genre order
+        $tags = Tag::query()->where('type', TagType::Show)->get()->keyBy(fn (Tag $tag): string => mb_strtolower($tag->name));
+        $genreTags = collect($template->genres)->map(fn (string $genre): array => [
             $genre,
-            $categories->first(fn (Category $category): bool => $matches($category, $genre)),
+            $tags->get(mb_strtolower($genre)),
         ]);
 
-        $matched = $genreCategories->pluck(1)->filter()->unique('id')->values();
-        $unmatchedGenres = $genreCategories->filter(fn (array $pair): bool => $pair[1] === null)->pluck(0)->values()->all();
+        $matched = $genreTags->pluck(1)->filter()->unique('id')->values();
+        $unmatchedGenres = $genreTags->filter(fn (array $pair): bool => $pair[1] === null)->pluck(0)->values()->all();
 
         return new MatchedShowTemplateData($template, $matched, $unmatchedGenres);
     }

@@ -25,7 +25,7 @@ class DeleteShowAction
             $this->deleteEpisodeVideosAction->handle($show->entries->flatMap->episodes);
 
             $show->delete();
-            // The links go through a cascade, which leaves their tags in taggables
+            // The show's tags and its links' tags stay in taggables, because that table has no foreign key to them
             $this->deleteOrphanTaggablesAction->handle();
         });
     }

@@ -15,6 +15,7 @@ class CreateTagAction
         return Tag::query()->create([
             'type' => $data->type,
             'name' => $data->name,
+            'icon' => $data->icon,
         ]);
     }
 }

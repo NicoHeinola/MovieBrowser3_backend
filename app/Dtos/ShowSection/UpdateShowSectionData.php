@@ -13,7 +13,7 @@ class UpdateShowSectionData extends Data
 {
     public function __construct(
         public ShowSection $showSection,
-        public int|Optional $categoryId,
+        public int|Optional $tagId,
         public string|Optional|null $description,
         public int|Optional $sortOrder,
     ) {}

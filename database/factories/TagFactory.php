@@ -33,4 +33,9 @@ class TagFactory extends Factory
     {
         return $this->state(['type' => TagType::ShowEntryLink]);
     }
+
+    public function show(): static
+    {
+        return $this->state(['type' => TagType::Show]);
+    }
 }

@@ -2,7 +2,7 @@
 
 namespace App\Http\Resources\ShowSection;
 
-use App\Http\Resources\Category\CategoryResource;
+use App\Http\Resources\Tag\TagResource;
 use App\Models\ShowSection\ShowSection;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -17,10 +17,10 @@ class ShowSectionResource extends JsonResource
     {
         return [
             'id' => $this->id,
-            'category_id' => $this->category_id,
+            'tag_id' => $this->tag_id,
             'description' => $this->description,
             'sort_order' => $this->sort_order,
-            'category' => CategoryResource::make($this->whenLoaded('category')),
+            'tag' => TagResource::make($this->whenLoaded('tag')),
         ];
     }
 }

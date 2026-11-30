@@ -13,7 +13,7 @@ class UpdateTagAction
 
     public function handle(UpdateTagData $data): Tag
     {
-        $data->tag->fill(Arr::only($data->all(), ['name']))->save();
+        $data->tag->fill(Arr::only($data->all(), ['name', 'icon']))->save();
 
         return $data->tag->fresh();
     }

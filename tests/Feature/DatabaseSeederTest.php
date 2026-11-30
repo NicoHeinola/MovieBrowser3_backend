@@ -1,11 +1,11 @@
 <?php
 
 use App\Enums\ShowLinkType;
-use App\Models\Category\Category;
 use App\Models\Episode\Episode;
 use App\Models\Show\Show;
 use App\Models\ShowLink\ShowLink;
 use App\Models\ShowTitle\ShowTitle;
+use App\Models\Tag\Tag;
 use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\ShowCatalog;
 
@@ -15,7 +15,7 @@ it('creates every show of the catalog with its titles, categories, entries and e
     seed(DatabaseSeeder::class);
 
     $catalog = app(ShowCatalog::class)->shows();
-    $shows = Show::query()->with(['titles', 'categories', 'entries.episodes'])->get()
+    $shows = Show::query()->with(['titles', 'tags', 'entries.episodes'])->get()
         ->keyBy(fn (Show $show): string => $show->titles->firstWhere('is_primary', true)->title);
 
     expect($shows)->toHaveCount($catalog->count())->not->toBeEmpty();
@@ -26,7 +26,7 @@ it('creates every show of the catalog with its titles, categories, entries and e
         expect($show->titles->pluck('title')->all())->toBe($data['titles'])
             ->and($show->titles->where('is_primary', true))->toHaveCount(1)
             // A misspelled category in the catalog would be missing here
-            ->and($show->categories->pluck('value')->sort()->values()->all())->toBe(collect($data['categories'])->sort()->values()->all())
+            ->and($show->tags->pluck('name')->sort()->values()->all())->toBe(collect($data['categories'])->sort()->values()->all())
             ->and($show->entries->pluck('name')->all())->toBe(array_column($data['entries'], 'name'))
             ->and($show->entries->map(fn ($entry): array => $entry->episodes->sortBy('sequence_number')->pluck('name')->all())->all())
             ->toBe(array_map(fn (array $entry): array => array_column($entry['episodes'], 'name'), $data['entries']));
@@ -55,7 +55,7 @@ it('links catalog shows both ways, only to shows of the catalog', function (): v
 });
 
 it('changes nothing when it runs again', function (): void {
-    $counts = fn (): array => [Show::count(), ShowTitle::count(), Episode::count(), ShowLink::count(), Category::count()];
+    $counts = fn (): array => [Show::count(), ShowTitle::count(), Episode::count(), ShowLink::count(), Tag::count()];
 
     seed(DatabaseSeeder::class);
     $before = $counts();
@@ -75,7 +75,7 @@ it('leaves existing shows alone, also one with the title of a catalog show', fun
     foreach ([$other, $same] as $show) {
         expect($show->titles()->count())->toBe(1)
             ->and($show->entries()->count())->toBe(0)
-            ->and($show->categories()->count())->toBe(0)
+            ->and($show->tags()->count())->toBe(0)
             ->and($show->outgoingLinks()->count() + $show->incomingLinks()->count())->toBe(0);
     }
 

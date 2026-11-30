@@ -3,7 +3,7 @@
 namespace App\Http\Resources\ShowTemplate;
 
 use App\Dtos\ShowTemplate\MatchedShowTemplateData;
-use App\Http\Resources\Category\CategoryResource;
+use App\Http\Resources\Tag\TagResource;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -22,7 +22,7 @@ class ShowTemplateResource extends JsonResource
             'banner_url' => $this->template->bannerUrl,
             'card_image_url' => $this->template->cardImageUrl,
             'preview_url' => $this->template->previewUrl,
-            'categories' => CategoryResource::collection($this->categories),
+            'tags' => TagResource::collection($this->tags),
             'unmatched_genres' => $this->unmatchedGenres,
         ];
     }

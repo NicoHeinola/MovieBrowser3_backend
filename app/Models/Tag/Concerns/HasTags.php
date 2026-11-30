@@ -3,6 +3,7 @@
 namespace App\Models\Tag\Concerns;
 
 use App\Models\Tag\Tag;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphToMany;
 
@@ -19,5 +20,27 @@ trait HasTags
     public function tags(): MorphToMany
     {
         return $this->morphToMany(Tag::class, 'taggable')->withTimestamps()->orderByRaw('lower(tags.name)');
+    }
+
+    /**
+     * Models with every one of the given tag ids, for `filter[tags.id]`; non-numeric ids match nothing.
+     */
+    public function scopeWithTags(Builder $query, int|string ...$ids): void
+    {
+        foreach (array_map('intval', $ids) as $id) {
+            $query->whereHas('tags', function (Builder $query) use ($id) {
+                $query->where('tags.id', $id);
+            });
+        }
+    }
+
+    /**
+     * Models with none of the given tag ids, for `filter[exclude_tags]`; non-numeric ids are ignored.
+     */
+    public function scopeWithoutTags(Builder $query, int|string ...$ids): void
+    {
+        $query->whereDoesntHave('tags', function (Builder $query) use ($ids) {
+            $query->whereIn('tags.id', array_map('intval', $ids));
+        });
     }
 }

@@ -18,6 +18,7 @@ class StoreTagRequest extends FormRequest
             'type' => ['required', Rule::enum(TagType::class)],
             // Each type has its own names, so "Official" can be a website tag and a link tag
             'name' => ['required', 'string', 'max:100', new UniqueIgnoringCase('tags', 'name', where: ['type' => $this->input('type')])],
+            'icon' => ['nullable', 'string', 'max:255'],
         ];
     }
 }

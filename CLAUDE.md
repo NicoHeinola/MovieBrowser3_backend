@@ -20,11 +20,12 @@ One word per thing, in code, API, UI texts, docs and commits:
 - **Check**: look which video files are there and record it (`VideoFileCheck`).
 - **Pick**: a torrent file chosen for an episode (`DownloadPick`). **Import**: put a finished pick's file in place as its episode's video.
 - **Host bridge**: the program outside the containers that starts VLC and copies files.
+- **Category**: what the UI calls a show tag, a tag of the type `show`. Code and API say show tag (`TagType::Show`, `tag_ids`). Every UI text says category, the shared tag tables and dialogs too.
 
 ## Commands
 
 - `composer dev`: server (port 8765, `composer dev -- --port=9000` for another) plus queue worker, import worker (downloaded files, queue `imports`) and scheduler (`schedule:work`, the jobs in `routes/console.php`, such as the download sync). Runs with `--no-reload` so `PHP_CLI_SERVER_WORKERS` (4) applies: restart after `.env` changes.
-- `php artisan test --compact`, or `--filter=CategoryApiTest`, or a file path.
+- `php artisan test --compact`, or `--filter=TagApiTest`, or a file path.
 - `composer lint:check` / `composer lint:fix`: Pint, `laravel` preset (`!$x` without a space after `!`).
 - Run `composer lint:fix` and the relevant tests before calling work done.
 

@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
-#[Fillable(['category_id', 'description', 'sort_order'])]
+#[Fillable(['tag_id', 'description', 'sort_order'])]
 class ShowSection extends Model
 {
     /** @use HasFactory<ShowSectionFactory> */

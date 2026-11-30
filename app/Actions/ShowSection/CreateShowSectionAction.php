@@ -15,7 +15,7 @@ class CreateShowSectionAction
     {
         return DB::transaction(function () use ($data): ShowSection {
             return ShowSection::query()->create([
-                'category_id' => $data->categoryId,
+                'tag_id' => $data->tagId,
                 'description' => $data->description,
                 'sort_order' => $data->sortOrder,
             ]);

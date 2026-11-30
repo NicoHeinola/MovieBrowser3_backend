@@ -29,7 +29,7 @@ class ShowController extends Controller
     private function getRelations(Request $request): array
     {
         return [
-            'categories',
+            'tags',
             'titles',
             'entries.episodes.downloadPick.download',
             'entries.links.tags',

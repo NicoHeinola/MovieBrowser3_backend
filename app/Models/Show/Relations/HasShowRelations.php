@@ -2,27 +2,23 @@
 
 namespace App\Models\Show\Relations;
 
-use App\Models\Category\Category;
 use App\Models\Download\Download;
 use App\Models\Episode\Episode;
 use App\Models\ShowEntry\ShowEntry;
 use App\Models\ShowLink\ShowLink;
 use App\Models\ShowTitle\ShowTitle;
 use App\Models\ShowWatchProgress\ShowWatchProgress;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use App\Models\Tag\Concerns\HasTags;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 
 trait HasShowRelations
 {
+    use HasTags;
+
     public function titles(): HasMany
     {
         return $this->hasMany(ShowTitle::class)->orderByDesc('is_primary')->orderBy('id');
-    }
-
-    public function categories(): BelongsToMany
-    {
-        return $this->belongsToMany(Category::class, 'category_show')->withTimestamps()->orderBy('name');
     }
 
     public function entries(): HasMany

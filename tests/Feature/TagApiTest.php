@@ -1,6 +1,8 @@
 <?php
 
+use App\Models\Show\Show;
 use App\Models\ShowEntryLink\ShowEntryLink;
+use App\Models\ShowSection\ShowSection;
 use App\Models\Tag\Tag;
 use App\Models\User\User;
 use App\Models\Website\Website;
@@ -23,17 +25,29 @@ test('tag endpoints require authentication', function () {
     deleteJson("/api/v1/tags/{$tag->id}")->assertUnauthorized();
 });
 
-test('tag endpoints require admin', function () {
+test('every user reads the show tags, but only an admin reads other tags and writes them', function () {
     $user = User::factory()->create();
     withToken($user->createToken('test-token')->plainTextToken);
 
-    $tag = Tag::factory()->create();
+    $tag = Tag::factory()->show()->create();
+    $websiteTag = Tag::factory()->website()->create();
 
+    // Categories show in the show search and on Home. Websites and links are admin-only, and so are their tags
+    getJson('/api/v1/tags?filter[type]=show')->assertOk()->assertJsonPath('data.*.id', [$tag->id]);
+    getJson("/api/v1/tags/{$tag->id}")->assertOk();
     getJson('/api/v1/tags')->assertForbidden();
-    getJson("/api/v1/tags/{$tag->id}")->assertForbidden();
+    getJson('/api/v1/tags?filter[type]=website')->assertForbidden();
+    getJson("/api/v1/tags/{$websiteTag->id}")->assertForbidden();
     postJson('/api/v1/tags', ['type' => 'website', 'name' => 'tools'])->assertForbidden();
     patchJson("/api/v1/tags/{$tag->id}", ['name' => 'tools'])->assertForbidden();
     deleteJson("/api/v1/tags/{$tag->id}")->assertForbidden();
+});
+
+test('the tag list refuses a type that is not a tag type', function () {
+    actingAsAdmin();
+
+    getJson('/api/v1/tags?filter[type]=movie')->assertUnprocessable()->assertJsonValidationErrors('filter.type');
+    getJson('/api/v1/tags?filter[type][]=show')->assertUnprocessable()->assertJsonValidationErrors('filter.type');
 });
 
 test('an admin can list and view tags with the count of things that have them', function () {
@@ -46,8 +60,8 @@ test('an admin can list and view tags with the count of things that have them', 
     getJson('/api/v1/tags?sort=name')
         ->assertOk()
         ->assertJsonPath('data', [
-            ['id' => $tools->id, 'name' => 'tools', 'taggables_count' => 2],
-            ['id' => $unused->id, 'name' => 'unused', 'taggables_count' => 0],
+            ['id' => $tools->id, 'name' => 'tools', 'icon' => null, 'taggables_count' => 2],
+            ['id' => $unused->id, 'name' => 'unused', 'icon' => null, 'taggables_count' => 0],
         ]);
 
     getJson("/api/v1/tags/{$tools->id}")
@@ -65,15 +79,26 @@ test('link tags count their links', function () {
     getJson("/api/v1/tags/{$trailer->id}")->assertOk()->assertJsonPath('taggables_count', 2);
 });
 
+test('show tags count their shows', function () {
+    actingAsAdmin();
+
+    $drama = Tag::factory()->show()->create(['name' => 'Drama']);
+    Show::factory()->count(2)->create()->each(fn (Show $show) => $show->tags()->attach($drama));
+
+    getJson("/api/v1/tags/{$drama->id}")->assertOk()->assertJsonPath('taggables_count', 2);
+});
+
 test('tags can be filtered by type', function () {
     actingAsAdmin();
 
     $website = Tag::factory()->website()->create(['name' => 'tools']);
     $link = Tag::factory()->showEntryLink()->create(['name' => 'Trailer']);
+    $category = Tag::factory()->show()->create(['name' => 'Drama']);
 
     getJson('/api/v1/tags?filter[type]=website')->assertOk()->assertJsonPath('data.*.id', [$website->id]);
     getJson('/api/v1/tags?filter[type]=show_entry_link')->assertOk()->assertJsonPath('data.*.id', [$link->id]);
-    getJson('/api/v1/tags?sort=id')->assertOk()->assertJsonPath('data.*.id', [$website->id, $link->id]);
+    getJson('/api/v1/tags?filter[type]=show')->assertOk()->assertJsonPath('data.*.id', [$category->id]);
+    getJson('/api/v1/tags?sort=id')->assertOk()->assertJsonPath('data.*.id', [$website->id, $link->id, $category->id]);
 });
 
 test('tags can be filtered by name and sorted', function () {
@@ -135,6 +160,19 @@ test('an admin can create a tag of a type', function () {
     assertDatabaseHas('tags', ['type' => 'show_entry_link', 'name' => 'Trailer']);
 });
 
+test('an admin can give a tag of any type an icon, and change or clear it', function (string $type) {
+    actingAsAdmin();
+
+    $id = postJson('/api/v1/tags', ['type' => $type, 'name' => 'Drama', 'icon' => 'mdi-drama-masks'])
+        ->assertCreated()
+        ->assertJsonPath('icon', 'mdi-drama-masks')
+        ->json('id');
+
+    patchJson("/api/v1/tags/{$id}", ['icon' => 'mdi-heart'])->assertOk()->assertJsonPath('icon', 'mdi-heart')->assertJsonPath('name', 'Drama');
+    patchJson("/api/v1/tags/{$id}", ['name' => 'Dramas'])->assertOk()->assertJsonPath('icon', 'mdi-heart');
+    patchJson("/api/v1/tags/{$id}", ['icon' => null])->assertOk()->assertJsonPath('icon', null);
+})->with(['website', 'show_entry_link', 'show']);
+
 test('an admin can rename a tag, but not change its type', function () {
     actingAsAdmin();
 
@@ -146,6 +184,21 @@ test('an admin can rename a tag, but not change its type', function () {
         ->assertJsonPath('name', 'Tools');
 
     assertDatabaseHas('tags', ['id' => $tag->id, 'type' => 'website', 'name' => 'Tools']);
+});
+
+test('deleting a category takes it off its shows, which stay, and deletes its home section', function () {
+    actingAsAdmin();
+
+    $drama = Tag::factory()->show()->create();
+    $show = Show::factory()->create();
+    $show->tags()->attach($drama);
+    $section = ShowSection::factory()->create(['tag_id' => $drama->id]);
+
+    deleteJson("/api/v1/tags/{$drama->id}")->assertNoContent();
+
+    assertDatabaseMissing('taggables', ['tag_id' => $drama->id]);
+    assertDatabaseMissing('show_sections', ['id' => $section->id]);
+    assertDatabaseHas('shows', ['id' => $show->id]);
 });
 
 test('deleting a tag takes it off websites and links, which stay', function () {
@@ -174,7 +227,8 @@ test('a tag needs a known type', function (array $payload) {
     postJson('/api/v1/tags', $payload)->assertUnprocessable()->assertJsonValidationErrors(['type']);
 })->with([
     'no type' => [['name' => 'tools']],
-    'unknown type' => [['type' => 'show', 'name' => 'tools']],
+    'unknown type' => [['type' => 'movie', 'name' => 'tools']],
+    'a list as type' => [['type' => ['show'], 'name' => 'tools']],
 ]);
 
 test('tag names are unique per type ignoring case', function () {

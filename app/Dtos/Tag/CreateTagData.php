@@ -10,5 +10,6 @@ class CreateTagData extends Data
     public function __construct(
         public TagType $type,
         public string $name,
+        public ?string $icon = null,
     ) {}
 }

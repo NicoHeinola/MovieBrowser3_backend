@@ -19,6 +19,7 @@ class UpdateTagRequest extends FormRequest
         // The type stays: a tag on websites can't move to links
         return [
             'name' => ['sometimes', 'required', 'string', 'max:100', new UniqueIgnoringCase('tags', 'name', $tag->id, ['type' => $tag->type->value])],
+            'icon' => ['sometimes', 'nullable', 'string', 'max:255'],
         ];
     }
 }

@@ -14,12 +14,16 @@ class CreateShowAction
     public function handle(CreateShowData $data): Show
     {
         return DB::transaction(function () use ($data): Show {
-            return Show::create([
+            $show = Show::create([
                 'banner_url' => $data->bannerUrl,
                 'card_image_url' => $data->cardImageUrl,
                 'preview_url' => $data->previewUrl,
                 'description' => $data->description,
             ]);
+
+            $show->tags()->sync($data->tagIds);
+
+            return $show;
         });
     }
 }

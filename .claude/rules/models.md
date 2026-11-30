@@ -10,7 +10,7 @@ paths:
 - Declare fillable with `#[Fillable([...])]`, cast enums in `protected $casts`, and wire factories from `Database\Factories` explicitly:
 
 ```php
-#[Fillable(['category_id', 'description', 'sort_order'])]
+#[Fillable(['tag_id', 'description', 'sort_order'])]
 class X extends Model
 {
     /** @use HasFactory<XFactory> */
