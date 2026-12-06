@@ -37,22 +37,22 @@ class NekoBtSearchData extends Data
     ) {}
 
     /**
-     * A search from the API's validated query string: `filter[...]`, `sort` (`-size` for descending, the default) and
-     * `page[number]`, each optional.
+     * The search an index request asks for, from its validated input: `filter[...]`, `sort` (`-size` for
+     * descending, the default) and `page[number]`, each optional.
      *
-     * @param  array{filter?: array<string, mixed>, sort?: string, page?: array<string, int|string>}  $query
+     * @param  array{filter?: array<string, mixed>, sort?: string, page?: array<string, int|string>}  $validated
      */
-    public static function fromQuery(array $query): self
+    public static function fromValidatedRequest(array $validated): self
     {
-        $filter = $query['filter'] ?? [];
-        $sort = $query['sort'] ?? '-size';
+        $filter = $validated['filter'] ?? [];
+        $sort = $validated['sort'] ?? '-size';
         $search = trim((string) ($filter['search'] ?? ''));
 
         return new self(
             search: $search !== '' ? $search : null,
             sort: NekoBtSort::from(ltrim($sort, '-')),
             descending: str_starts_with($sort, '-'),
-            page: (int) ($query['page']['number'] ?? 1),
+            page: (int) ($validated['page']['number'] ?? 1),
             batch: self::parseYesOrNo($filter['batch'] ?? null),
             levels: array_map(fn (string $level): NekoBtLevel => NekoBtLevel::from($level), $filter['levels'] ?? []),
             videoSources: array_map(

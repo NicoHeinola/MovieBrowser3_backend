@@ -13,7 +13,7 @@ class NekoBtTorrentController extends Controller
 {
     public function index(IndexNekoBtTorrentRequest $request, NekoBtService $nekoBtService): JsonResponse
     {
-        $search = NekoBtSearchData::fromQuery($request->validated());
+        $search = NekoBtSearchData::fromValidatedRequest($request->validated());
         $page = $nekoBtService->getTorrents($search);
 
         // Simple pagination: nekoBT says only whether another page follows (`links.next`), not how many there are. The

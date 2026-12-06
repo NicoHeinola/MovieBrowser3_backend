@@ -11,6 +11,7 @@ use App\Http\Controllers\EpisodeController;
 use App\Http\Controllers\EpisodePlaybackController;
 use App\Http\Controllers\MalAnimeController;
 use App\Http\Controllers\NekoBtTorrentController;
+use App\Http\Controllers\PirateBayTorrentController;
 use App\Http\Controllers\SettingController;
 use App\Http\Controllers\SetupCheckController;
 use App\Http\Controllers\SetupCompletionController;
@@ -80,6 +81,7 @@ Route::prefix('v1')->group(function (): void {
         Route::apiResource('tags', TagController::class)->except(['index', 'show']);
 
         Route::apiResource('nekobt-torrents', NekoBtTorrentController::class)->only(['index']);
+        Route::apiResource('piratebay-torrents', PirateBayTorrentController::class)->only(['index']);
         // Torrents handed to qBittorrent, admin only like the torrent search; reading one asks qBittorrent
         Route::apiResource('downloads', DownloadController::class)->only(['index', 'store', 'show', 'destroy']);
         Route::apiSingleton('downloads.files', DownloadFilesController::class)->only(['update']);
