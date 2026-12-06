@@ -2,6 +2,7 @@
 
 namespace App\Actions\ShowTemplate;
 
+use App\Services\Cinemeta\CinemetaService;
 use App\Services\Mal\MalService;
 use App\Services\NekoBt\NekoBtService;
 use App\Services\ShowTemplateSource;
@@ -14,6 +15,7 @@ class ResolveShowTemplateSourceAction
     public function __construct(
         private readonly NekoBtService $nekoBtService,
         private readonly MalService $malService,
+        private readonly CinemetaService $cinemetaService,
     ) {}
 
     /**
@@ -22,7 +24,7 @@ class ResolveShowTemplateSourceAction
     public function handle(string $url): ?ShowTemplateSource
     {
         // Asked in this order; another site is another service here
-        $sources = [$this->nekoBtService, $this->malService];
+        $sources = [$this->nekoBtService, $this->malService, $this->cinemetaService];
 
         foreach ($sources as $source) {
             if ($source->supportsShowTemplateUrl($url)) {

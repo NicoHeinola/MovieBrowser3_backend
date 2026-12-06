@@ -15,6 +15,7 @@ beforeEach(function () {
         'piratebay.api_url' => 'https://apibay.test',
         'piratebay.site_url' => 'https://piratebay.test',
         'piratebay.trackers' => ['udp://tracker.one.test:1337/announce', 'udp://tracker.two.test:80'],
+        'cinemeta.imdb_url' => 'https://imdb.test',
     ]);
 });
 
@@ -70,11 +71,12 @@ test('an admin gets the matching torrents, the most seeded first', function () {
                 .'&tr=udp%3A%2F%2Ftracker.one.test%3A1337%2Fannounce&tr=udp%3A%2F%2Ftracker.two.test%3A80',
             'torrent_url' => null,
             'view_url' => 'https://piratebay.test/description.php?id=82059058',
-            'media_url' => null,
+            'media_url' => 'https://imdb.test/title/tt22248376/',
         ])
         ->assertJsonPath('data.0.kind', 'movie')
         // An empty IMDb id is no IMDb id
         ->assertJsonPath('data.2.imdb_id', null)
+        ->assertJsonPath('data.2.media_url', null)
         ->assertJsonMissingPath('meta');
 
     expect(saloonSentUrls())->toBe(['https://apibay.test/q.php?q=frieren&cat='.rawurlencode(PIRATEBAY_VIDEO_CATEGORIES)]);

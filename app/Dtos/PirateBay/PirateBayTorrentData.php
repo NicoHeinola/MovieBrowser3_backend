@@ -17,6 +17,7 @@ class PirateBayTorrentData extends Data
      * @param  string|null  $uploader  Who uploaded it, or null when anonymous
      * @param  PirateBayUploaderStatus|null  $uploaderStatus  Null for a status the app doesn't know
      * @param  string|null  $imdbId  The IMDb id the uploader gave, such as `tt22248376`
+     * @param  string|null  $imdbUrl  The IMDb page of that id, which a show template is made from
      */
     public function __construct(
         public string $id,
@@ -32,6 +33,7 @@ class PirateBayTorrentData extends Data
         public ?string $imdbId,
         public string $magnetUrl,
         public string $viewUrl,
+        public ?string $imdbUrl,
     ) {}
 
     /**
@@ -40,7 +42,8 @@ class PirateBayTorrentData extends Data
      */
     public static function fromPirateBay(array $result): self
     {
-        $imdbId = (string) ($result['imdb'] ?? '');
+        $givenImdbId = (string) ($result['imdb'] ?? '');
+        $imdbId = preg_match('/^tt\d+$/', $givenImdbId) ? $givenImdbId : null;
 
         return new self(
             id: (string) $result['id'],
@@ -53,9 +56,10 @@ class PirateBayTorrentData extends Data
             uploader: self::getUploaderName($result),
             uploaderStatus: PirateBayUploaderStatus::tryFrom((string) ($result['status'] ?? '')),
             kind: PirateBayKind::fromPirateBayCategory((int) $result['category']),
-            imdbId: preg_match('/^tt\d+$/', $imdbId) ? $imdbId : null,
+            imdbId: $imdbId,
             magnetUrl: self::getMagnetUrl($result),
             viewUrl: config('piratebay.site_url')."/description.php?id={$result['id']}",
+            imdbUrl: $imdbId !== null ? config('cinemeta.imdb_url')."/title/{$imdbId}/" : null,
         );
     }
 

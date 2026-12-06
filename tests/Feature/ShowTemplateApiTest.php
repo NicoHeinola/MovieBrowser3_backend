@@ -10,7 +10,12 @@ use function Pest\Laravel\withToken;
 
 beforeEach(function () {
     Saloon::fake([]);
-    config(['nekobt.base_url' => 'https://nekobt.test', 'mal.base_url' => 'https://mal.test']);
+    config([
+        'nekobt.base_url' => 'https://nekobt.test',
+        'mal.base_url' => 'https://mal.test',
+        'cinemeta.api_url' => 'https://cinemeta.test',
+        'cinemeta.imdb_url' => 'https://www.imdb.test',
+    ]);
 });
 
 /**
@@ -38,6 +43,20 @@ function malAnimePage(int $id, ?callable $change = null): string
     $page = file_get_contents(base_path("tests/Fixtures/mal/anime-{$id}.html"));
 
     return $change !== null ? $change($page) : $page;
+}
+
+/**
+ * A saved Cinemeta answer, optionally changed before it's sent.
+ *
+ * @param  string  $type  `series` (Breaking Bad) or `movie` (The Matrix, with several trailers)
+ * @param  callable(array<string, mixed>): array<string, mixed>|null  $change
+ * @return array<string, mixed>
+ */
+function cinemetaAnswer(string $type, ?callable $change = null): array
+{
+    $answer = json_decode(file_get_contents(base_path("tests/Fixtures/cinemeta/{$type}.json")), true);
+
+    return $change !== null ? $change($answer) : $answer;
 }
 
 function showTemplateUrl(string $url): string
@@ -278,4 +297,107 @@ test('when MAL can not answer the template is unavailable', function (callable $
     'no connection' => fn () => fn () => saloonConnectionRefused(),
     'server error' => fn () => fn () => MockResponse::make('error code: 502', 502),
     'a page without a title' => fn () => fn () => MockResponse::make('<html><body>Just a moment...</body></html>'),
+]);
+
+test('an IMDb series page becomes a show template', function () {
+    actingAsAdmin();
+    $drama = Tag::factory()->show()->create(['name' => 'Drama']);
+    Saloon::fake(['cinemeta.test/meta/series/tt0903747.json' => MockResponse::make(cinemetaAnswer('series'))]);
+
+    getJson(showTemplateUrl('https://www.imdb.test/title/tt0903747/'))
+        ->assertOk()
+        ->assertJsonPath('source_url', 'https://www.imdb.test/title/tt0903747/')
+        ->assertJsonPath('titles', ['Breaking Bad'])
+        ->assertJsonPath('description', fn (string $description): bool => str_starts_with($description, 'A chemistry teacher'))
+        ->assertJsonPath('banner_url', 'https://images.metahub.space/background/medium/tt0903747/img')
+        ->assertJsonPath('card_image_url', 'https://images.metahub.space/poster/small/tt0903747/img')
+        ->assertJsonPath('preview_url', 'https://www.youtube.com/watch?v=VFkjBy2b50Q')
+        ->assertJsonPath('tags.0.id', $drama->id)
+        ->assertJsonPath('unmatched_genres', ['Crime', 'Thriller']);
+
+    // A series is found by the first request
+    expect(saloonSentUrls())->toBe(['https://cinemeta.test/meta/series/tt0903747.json']);
+});
+
+test('an IMDb movie page becomes a show template after the series request finds nothing', function () {
+    actingAsAdmin();
+    Saloon::fake([
+        'cinemeta.test/meta/series/*' => MockResponse::make('{}'),
+        'cinemeta.test/meta/movie/tt0133093.json' => MockResponse::make(cinemetaAnswer('movie')),
+    ]);
+
+    getJson(showTemplateUrl('https://www.imdb.test/title/tt0133093/'))
+        ->assertOk()
+        ->assertJsonPath('titles', ['The Matrix'])
+        // The first of several trailers
+        ->assertJsonPath('preview_url', 'https://www.youtube.com/watch?v=FVI84Dfx2-I')
+        ->assertJsonPath('unmatched_genres', ['Action', 'Sci-Fi']);
+
+    expect(saloonSentUrls())->toBe([
+        'https://cinemeta.test/meta/series/tt0133093.json',
+        'https://cinemeta.test/meta/movie/tt0133093.json',
+    ]);
+});
+
+test('a title without a description, images, genres or trailers keeps those empty', function () {
+    actingAsAdmin();
+    Saloon::fake(['cinemeta.test/meta/series/*' => MockResponse::make(cinemetaAnswer('series', fn (array $answer): array => [
+        'meta' => ['id' => 'tt0903747', 'type' => 'series', 'name' => 'Breaking Bad'],
+    ]))]);
+
+    getJson(showTemplateUrl('https://www.imdb.test/title/tt0903747/'))
+        ->assertOk()
+        ->assertJsonPath('description', null)
+        ->assertJsonPath('banner_url', null)
+        ->assertJsonPath('card_image_url', null)
+        ->assertJsonPath('preview_url', null)
+        ->assertJsonPath('unmatched_genres', []);
+});
+
+test('IMDb title links are read with or without www, from the phone site and with a query', function (string $url) {
+    actingAsAdmin();
+    Saloon::fake(['cinemeta.test/meta/series/tt0903747.json' => MockResponse::make(cinemetaAnswer('series'))]);
+
+    getJson(showTemplateUrl($url))->assertOk()->assertJsonPath('titles', ['Breaking Bad']);
+})->with([
+    'www' => ['https://www.imdb.test/title/tt0903747/'],
+    'without www or slash' => ['https://imdb.test/title/tt0903747'],
+    'the phone site' => ['https://m.imdb.test/title/tt0903747/'],
+    'a query and a sub page' => ['https://www.imdb.test/title/tt0903747/episodes/?ref_=tt_ov'],
+]);
+
+test('IMDb links that are not a title page are turned away', function (string $url) {
+    actingAsAdmin();
+
+    getJson(showTemplateUrl($url))
+        ->assertUnprocessable()
+        ->assertJsonPath('errors.url.0.code', 'unsupported_show_template_url');
+    Saloon::assertNothingSent();
+})->with([
+    'a person' => ['https://www.imdb.test/name/nm0186505/'],
+    'a title without an id' => ['https://www.imdb.test/title/'],
+    'an id with more after it' => ['https://www.imdb.test/title/tt0903747x/'],
+]);
+
+test('a title Cinemeta does not have is not found', function () {
+    actingAsAdmin();
+    Saloon::fake(['cinemeta.test/*' => MockResponse::make('<pre>Cannot GET /movie/tt9999999999.json</pre>', 404)]);
+
+    getJson(showTemplateUrl('https://www.imdb.test/title/tt9999999999/'))
+        ->assertNotFound()
+        ->assertExactJson(['code' => 'show_template_not_found', 'params' => []]);
+    expect(saloonSentUrls())->toHaveCount(2);
+});
+
+test('when Cinemeta can not answer the template is unavailable', function (callable $answer) {
+    actingAsAdmin();
+    Saloon::fake(['cinemeta.test/*' => $answer()]);
+
+    getJson(showTemplateUrl('https://www.imdb.test/title/tt0903747/'))
+        ->assertStatus(502)
+        ->assertExactJson(['code' => 'show_template_unavailable', 'params' => []]);
+})->with([
+    'no connection' => fn () => fn () => saloonConnectionRefused(),
+    'server error' => fn () => fn () => MockResponse::make('error code: 502', 502),
+    'unexpected answer' => fn () => fn () => MockResponse::make('<html>Just a moment...</html>'),
 ]);

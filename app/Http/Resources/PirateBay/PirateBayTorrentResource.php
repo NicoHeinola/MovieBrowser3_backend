@@ -27,10 +27,10 @@ class PirateBayTorrentResource extends JsonResource
             'kind' => $this->kind->value,
             'imdb_id' => $this->imdbId,
             'magnet_url' => $this->magnetUrl,
-            // The site has no `.torrent` files, and no show page the app can read yet
+            // The site has no `.torrent` files
             'torrent_url' => null,
             'view_url' => $this->viewUrl,
-            'media_url' => null,
+            'media_url' => $this->imdbUrl,
         ];
     }
 }
