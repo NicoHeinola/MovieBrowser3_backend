@@ -33,7 +33,7 @@ class RetryDownloadAction
     {
         $this->forgetMissingVideos($download);
 
-        $hasPicksToImport = $download->picks()->whereNull('imported_at')->exists();
+        $hasPicksToImport = $download->picks()->toImport()->exists();
         $hasFailed = $download->status === DownloadStatus::Failed;
 
         // Every picked file is its episode's video, so there's nothing to go over
@@ -56,7 +56,7 @@ class RetryDownloadAction
             return;
         }
 
-        $importedPicks = $download->picks()->whereNotNull('imported_at')->with('episode.entry.show.titles')->get();
+        $importedPicks = $download->picks()->imported()->with('episode.entry.show.titles')->get();
 
         foreach ($importedPicks as $importedPick) {
             $videoPath = $this->resolveEpisodeVideoPathAction->handle($importedPick->episode);

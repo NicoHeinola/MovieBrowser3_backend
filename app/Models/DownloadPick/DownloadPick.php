@@ -2,6 +2,7 @@
 
 namespace App\Models\DownloadPick;
 
+use App\Models\DownloadPick\Query\HasDownloadPickQuery;
 use App\Models\DownloadPick\Relations\HasDownloadPickRelations;
 use Database\Factories\DownloadPickFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -14,6 +15,7 @@ use Illuminate\Database\Eloquent\Model;
 #[Fillable(['download_id', 'file_index', 'path', 'size_bytes', 'episode_id', 'imported_at'])]
 class DownloadPick extends Model
 {
+    use HasDownloadPickQuery;
     use HasDownloadPickRelations;
 
     /** @use HasFactory<DownloadPickFactory> */

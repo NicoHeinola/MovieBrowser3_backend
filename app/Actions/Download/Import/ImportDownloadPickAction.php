@@ -95,7 +95,7 @@ class ImportDownloadPickAction
             // The episode before its pick, the order in which deleting an episode locks them, or the two could wait for
             // each other. Not `for update`, which would also wait for a pick being added for the episode
             $episode = Episode::query()->with('entry.show.titles')->lock('for no key update')->find($pick->episode_id);
-            $isWaiting = DownloadPick::query()->whereKey($pick->id)->whereNull('imported_at')->lockForUpdate()->exists();
+            $isWaiting = DownloadPick::query()->whereKey($pick->id)->toImport()->lockForUpdate()->exists();
 
             if ($episode === null || !$isWaiting) {
                 return;

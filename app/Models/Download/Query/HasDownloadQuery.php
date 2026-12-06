@@ -20,9 +20,9 @@ trait HasDownloadQuery
     {
         return [
             'picks as picked_file_count' => fn (Builder $query) => $query,
-            'picks as imported_file_count' => fn (Builder $query) => $query->whereNotNull('imported_at'),
+            'picks as imported_file_count' => fn (Builder $query) => $query->imported(),
             'picks as waiting_episode_count' => fn (Builder $query) => $query
-                ->whereNull('imported_at')
+                ->toImport()
                 ->whereHas('episode', fn (Builder $episode) => $episode->where('filename', '')),
         ];
     }

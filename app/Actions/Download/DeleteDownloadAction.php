@@ -51,7 +51,7 @@ class DeleteDownloadAction
     {
         $waitingEpisodes = Episode::query()
             ->where('filename', '')
-            ->whereHas('downloadPick', fn (Builder $pick) => $pick->where('download_id', $download->id)->whereNull('imported_at'))
+            ->whereHas('downloadPick', fn (Builder $pick) => $pick->where('download_id', $download->id)->toImport())
             ->get();
 
         foreach ($waitingEpisodes as $waitingEpisode) {
