@@ -9,8 +9,10 @@ use App\Dtos\Download\DownloadPickData;
 use App\Dtos\Download\UpdateDownloadFilesData;
 use App\Dtos\QBittorrent\QBittorrentFileData;
 use App\Enums\ValidationErrorCode;
+use App\Exceptions\DownloadClientNotConfiguredException;
 use App\Exceptions\DownloadNotInClientException;
 use App\Exceptions\NotEnoughDiskSpaceException;
+use App\Exceptions\QBittorrentUnavailableException;
 use App\Models\Download\Download;
 use App\Models\DownloadPick\DownloadPick;
 use App\Models\Episode\Episode;
@@ -18,6 +20,7 @@ use App\Services\QBittorrent\QBittorrentService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\Concerns\AsAction;
 
@@ -36,7 +39,7 @@ class UpdateDownloadFilesAction
      * Replaces which files of the download episodes of one show wait for, and has qBittorrent download exactly the files
      * picked by any show. One batch can feed several shows, so other shows' picks stay, and their files can't be picked
      * again. An episode gets one file: picking another one lets go of the one it waited for or got, whichever download
-     * that was from.
+     * that was from. Another download that loses a pick this way stops downloading that file.
      *
      * @throws NotEnoughDiskSpaceException When the picked files don't fit on the disk
      * @throws ValidationException When a file or episode doesn't belong here
@@ -60,7 +63,9 @@ class UpdateDownloadFilesAction
         $this->ensureEpisodesInShow($newPicks, $data->showId);
         $this->ensureDiskSpace($newPicks, $filesByIndex);
 
-        return DB::transaction(function () use ($download, $data, $newPicks, $replacedIds, $keptEpisodeIds, $filesByIndex): Download {
+        $otherDownloads = $this->getOtherDownloadsLosingPicks($download->id, $replacedIds);
+
+        $updatedDownload = DB::transaction(function () use ($download, $data, $newPicks, $replacedIds, $keptEpisodeIds, $filesByIndex): Download {
             $download->update(['show_id' => $data->showId]);
 
             // Delete first: an episode moving to another file would clash with its own old row
@@ -87,6 +92,11 @@ class UpdateDownloadFilesAction
 
             return $download->fresh();
         });
+
+        // Only now: qBittorrent can't roll back, and a failed save keeps the old picks
+        $otherDownloads->each($this->updateOtherDownload(...));
+
+        return $updatedDownload;
     }
 
     /**
@@ -127,7 +137,7 @@ class UpdateDownloadFilesAction
     private function getReplacedPickIds(Download $download, Collection $newPicks, int $showId): array
     {
         $picksToImport = $download->picks()
-            ->whereNull('imported_at')
+            ->toImport()
             ->whereHas('episode.entry', fn (Builder $query) => $query->where('show_id', $showId))
             ->get();
         $picksOfSameEpisodes = DownloadPick::query()->whereIn('episode_id', $newPicks->pluck('episodeId'))->get();
@@ -138,6 +148,32 @@ class UpdateDownloadFilesAction
             ->reject(fn (DownloadPick $pick): bool => $pick->download_id === $download->id
                 && $newEpisodeIds->get($pick->file_index) === $pick->episode_id)
             ->modelKeys();
+    }
+
+    /**
+     * The other downloads that lose a pick which is not imported yet. An imported file has nothing left to stop.
+     *
+     * @param  list<int>  $replacedIds
+     * @return Collection<int, Download>
+     */
+    private function getOtherDownloadsLosingPicks(int $ignoredDownloadId, array $replacedIds): Collection
+    {
+        return Download::query()
+            ->whereKeyNot($ignoredDownloadId)
+            ->whereHas('picks', fn (Builder $query) => $query->whereKey($replacedIds)->toImport())
+            ->get();
+    }
+
+    private function updateOtherDownload(Download $otherDownload): void
+    {
+        try {
+            $this->downloadOnlyPickedFilesAction->handle($otherDownload);
+        } catch (QBittorrentUnavailableException|DownloadClientNotConfiguredException|DownloadNotInClientException $exception) {
+            Log::warning('A download that lost a pick could not be updated in qBittorrent.', [
+                'download_id' => $otherDownload->id,
+                'reason' => $exception->getMessage(),
+            ]);
+        }
     }
 
     /**

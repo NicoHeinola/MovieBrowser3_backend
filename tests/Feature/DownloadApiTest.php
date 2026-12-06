@@ -432,6 +432,50 @@ test('an episode that waits for another download can take a file of this one', f
         ->and($download->picks()->sole()->episode_id)->toBe($first->id);
 });
 
+test('another download stops downloading the file an episode no longer wants', function () {
+    [$show, $first] = showWithTwoEpisodes();
+    $oldDownload = Download::factory()->create(['status' => DownloadStatus::Downloading]);
+    DownloadPick::factory()->for($oldDownload)->create(['file_index' => 0, 'episode_id' => $first->id]);
+    $download = Download::factory()->create(['hash' => DOWNLOAD_HASH]);
+    fakeQBittorrentApi(['torrents/info' => qBittorrentAnswer('torrents-info'), 'torrents/files' => qBittorrentAnswer('torrents-files')]);
+    actingAsAdmin();
+
+    putJson("/api/v1/downloads/{$download->id}/files", ['show_id' => $show->id, 'files' => [['index' => 0, 'episode_id' => $first->id]]])->assertOk();
+
+    expect($oldDownload->fresh()->status)->toBe(DownloadStatus::WaitingForFiles)
+        ->and(array_column(qBittorrentRequestsTo('torrents/stop'), 'hashes'))->toBe([$oldDownload->hash]);
+});
+
+test('a download that already gave the episode its video is left alone', function () {
+    [$show, $first] = showWithTwoEpisodes();
+    $oldDownload = Download::factory()->create(['status' => DownloadStatus::Completed]);
+    DownloadPick::factory()->for($oldDownload)->create(['episode_id' => $first->id, 'imported_at' => now()]);
+    $download = Download::factory()->create(['hash' => DOWNLOAD_HASH]);
+    fakeQBittorrentApi(['torrents/info' => qBittorrentAnswer('torrents-info'), 'torrents/files' => qBittorrentAnswer('torrents-files')]);
+    actingAsAdmin();
+
+    putJson("/api/v1/downloads/{$download->id}/files", ['show_id' => $show->id, 'files' => [['index' => 0, 'episode_id' => $first->id]]])->assertOk();
+
+    expect($oldDownload->fresh()->status)->toBe(DownloadStatus::Completed)
+        ->and(qBittorrentRequestsTo('torrents/stop'))->toBe([]);
+});
+
+test('an old download that qBittorrent lost does not stop the new pick', function () {
+    Log::spy();
+    [$show, $first] = showWithTwoEpisodes();
+    $oldDownload = Download::factory()->create(['status' => DownloadStatus::Failed, 'error_code' => DownloadErrorCode::ClientLostTorrent]);
+    DownloadPick::factory()->for($oldDownload)->create(['episode_id' => $first->id]);
+    $download = Download::factory()->create(['hash' => DOWNLOAD_HASH]);
+    fakeQBittorrentApi(['torrents/info' => qBittorrentAnswer('torrents-info'), 'torrents/files' => qBittorrentAnswer('torrents-files')]);
+    actingAsAdmin();
+
+    putJson("/api/v1/downloads/{$download->id}/files", ['show_id' => $show->id, 'files' => [['index' => 0, 'episode_id' => $first->id]]])->assertOk();
+
+    expect($download->picks()->sole()->episode_id)->toBe($first->id)
+        ->and($oldDownload->fresh()->status)->toBe(DownloadStatus::Failed);
+    Log::shouldHaveReceived('warning')->once();
+});
+
 test('a file that became an episode\'s video can not be picked for another', function () {
     [$show, $first, $second] = showWithTwoEpisodes();
     $download = Download::factory()->create(['hash' => DOWNLOAD_HASH, 'status' => DownloadStatus::Downloading]);
