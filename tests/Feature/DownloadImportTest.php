@@ -176,6 +176,18 @@ test('an import copies the finished file into its episode and leaves the torrent
         ->and($pick->fresh()->imported_at)->not->toBeNull();
 });
 
+test('a second job for an imported pick copies nothing', function () {
+    [, [$pick]] = downloadWithPicks([0], DownloadStatus::Importing);
+    putVideoFile(videoBaseFolderForTests().'/downloads/Batch/Show - 0.mkv', matroskaVideo(1440));
+    ImportDownloadPickAction::run($pick);
+    $importedAt = $pick->fresh()->imported_at;
+    CopyFileAction::mock()->shouldNotReceive('handle');
+
+    ImportDownloadPickAction::run($pick->fresh());
+
+    expect($pick->fresh()->imported_at->equalTo($importedAt))->toBeTrue();
+});
+
 test('an import replaces a video the episode already had', function () {
     [, [$pick]] = downloadWithPicks([0], DownloadStatus::Importing);
     $episode = $pick->episode;

@@ -78,6 +78,31 @@ test('a bridge that can not copy leaves the copy to the app, and its half copy g
     'a failed copy' => fn () => MockResponse::make(['message' => 'Robocopy failed'], 422),
 ]);
 
+test('a bridge copy of the wrong size fails and leaves no half of it', function () {
+    onDifferentDrives();
+    config(['host_bridge.enabled' => true]);
+    Saloon::fake([CopyFileRequest::class => function (): MockResponse {
+        File::put("{$this->target}.part", 'orig');
+
+        return MockResponse::make('', 204);
+    }]);
+
+    expect(fn () => CopyFileAction::run($this->source, $this->target))->toThrow(RuntimeException::class, 'size does not match');
+
+    expect(scandir(dirname($this->target)))->toBe(['.', '..'])
+        ->and(File::get($this->source))->toBe('original');
+});
+
+test('a source that is gone fails and leaves nothing at the target', function () {
+    onDifferentDrives();
+    File::delete($this->source);
+
+    // Reading the size of the gone source fails first, with a PHP warning turned into an exception
+    expect(fn () => CopyFileAction::run($this->source, $this->target))->toThrow(Exception::class);
+
+    expect(scandir(dirname($this->target)))->toBe(['.', '..']);
+});
+
 test('a copy that was killed halfway starts over', function () {
     onDifferentDrives();
     putVideoFile("{$this->target}.part", 'orig');

@@ -2,6 +2,7 @@
 
 use App\Actions\EpisodePlayback\OpenVlcPlaylistAction;
 use App\Actions\EpisodePlayback\ResolveEphemeralPortRangeAction;
+use App\Enums\VlcLaunchCode;
 use App\Exceptions\HostBridgeException;
 use App\Exceptions\VlcLaunchException;
 use App\Models\Setting\Setting;
@@ -122,6 +123,22 @@ test('a Windows VLC gets the Windows form of every path', function () {
         'in_enqueue G:\\videos\\ep 1.mkv',
         'in_play G:\\videos\\ep 2.mkv',
     ]);
+});
+
+test('a path wslpath can not convert stops the launch before VLC starts', function () {
+    useVlcBinary('vlc.exe');
+    Process::fake(fn (PendingProcess $process) => $process->command[0] === 'wslpath'
+        ? Process::result(errorOutput: 'wslpath: /home/ep 1.mkv: Invalid argument', exitCode: 1)
+        : Process::result());
+
+    expect(fn () => app(OpenVlcPlaylistAction::class)->handle(['/home/ep 1.mkv'], 0))
+        ->toThrow(function (VlcLaunchException $exception) {
+            expect($exception->errorCode)->toBe(VlcLaunchCode::VlcPathConversionFailed)
+                ->and($exception->params)->toBe(['path' => '/home/ep 1.mkv', 'detail' => "wslpath: /home/ep 1.mkv: Invalid argument\n"]);
+        });
+
+    Process::assertRanTimes(fn (PendingProcess $process): bool => $process->command[0] === 'wslpath', 1);
+    Process::assertDidntRun(fn (PendingProcess $process): bool => $process->command[0] !== 'wslpath');
 });
 
 test('it waits for VLC to start answering', function () {

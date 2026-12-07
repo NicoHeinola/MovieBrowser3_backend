@@ -26,6 +26,7 @@ One word per thing, in code, API, UI texts, docs and commits:
 
 - `composer dev`: server (port 8765, `composer dev -- --port=9000` for another) plus queue worker, import worker (downloaded files, queue `imports`) and scheduler (`schedule:work`, the jobs in `routes/console.php`, such as the download sync). Runs with `--no-reload` so `PHP_CLI_SERVER_WORKERS` (4) applies: restart after `.env` changes.
 - `php artisan test --compact`, or `--filter=TagApiTest`, or a file path.
+- `composer test:coverage`: the tests with a line coverage report per file. It needs the pcov extension (`sudo apt install php8.4-pcov`). Don't add `--parallel`: the workers share the test video folder, so file tests fail.
 - `composer lint:check` / `composer lint:fix`: Pint, `laravel` preset (`!$x` without a space after `!`).
 - Run `composer lint:fix` and the relevant tests before calling work done.
 
