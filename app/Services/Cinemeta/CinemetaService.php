@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\Log;
 use Saloon\Exceptions\Request\FatalRequestException;
 
 /**
- * Talks to Cinemeta, Stremio's free catalog of IMDb's movies and series: it lists the titles of its catalogs, and
+ * Talks to Cinemeta, Stremio's free catalog of IMDb's movies and series: it lists and searches the titles of its catalogs, and
  * describes the show behind an IMDb title page (`https://www.imdb.com/title/tt0903747/`) as a show template. IMDb itself
  * has no free API. The connector and requests next to it describe the calls and the DTOs translate the answers; this
  * class only asks and checks them.
@@ -33,19 +33,24 @@ class CinemetaService implements ShowTemplateSource
 
     /**
      * One page of a catalog's movies or series, optionally of one genre. The year catalog takes a year as its genre.
+     * Only the top catalog can search, and a search has one page only.
      *
      * @throws CinemetaUnavailableException When Cinemeta can't be reached or answers with an error
      */
-    public function getCatalogPage(CinemetaType $type, CinemetaCatalog $catalog, ?string $genre, int $page): CinemetaCatalogPageData
+    public function getCatalogPage(CinemetaType $type, CinemetaCatalog $catalog, ?string $genre, ?string $search, int $page): CinemetaCatalogPageData
     {
-        $request = new GetCatalogRequest($type, $catalog, $genre, ($page - 1) * self::CATALOG_PAGE_SIZE);
+        $request = new GetCatalogRequest($type, $catalog, $genre, $search, ($page - 1) * self::CATALOG_PAGE_SIZE);
         $metas = $this->rememberJson($request, config('cinemeta.cache_seconds'), fn (): array => $this->fetchCatalogMetas($request));
+
+        // Cinemeta sometimes leaves a title out of a full page, so a short page can still have more after it. Only an
+        // empty page ends the catalog
+        $hasMore = $search === null && $metas !== [];
 
         return new CinemetaCatalogPageData(
             metas: array_map(fn (array $meta): CinemetaMetaData => CinemetaMetaData::from($meta), $metas),
             page: $page,
             perPage: self::CATALOG_PAGE_SIZE,
-            hasMore: count($metas) >= self::CATALOG_PAGE_SIZE,
+            hasMore: $hasMore,
         );
     }
 

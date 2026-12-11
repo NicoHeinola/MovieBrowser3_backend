@@ -19,10 +19,10 @@ use Saloon\Exceptions\Request\FatalRequestException;
 use Saloon\Http\Request;
 
 /**
- * Talks to AniList, a free anime database with a GraphQL API: it lists anime in AniList's orders and seasons, and
- * describes the show behind one of its anime pages (`/anime/16498/Shingeki-no-Kyojin`) as a show template. The
- * connector and requests next to it describe the calls and the DTOs translate the answers; this class only asks and
- * checks them.
+ * Talks to AniList, a free anime database with a GraphQL API. It lists and searches anime in AniList's orders, genres
+ * and seasons. It also describes the show behind one of its anime pages (`/anime/16498/Shingeki-no-Kyojin`) as a show
+ * template. The connector and requests next to it describe the calls and the DTOs translate the answers; this class
+ * only asks and checks them.
  */
 class AniListService implements ShowTemplateSource
 {
@@ -35,7 +35,7 @@ class AniListService implements ShowTemplateSource
      */
     public function getAnimePage(AniListAnimeSearchData $search): AniListAnimePageData
     {
-        $request = new GetAnimePageRequest($search->sort, $search->descending, $search->page, AniListAnimeSearchData::PER_PAGE, $search->season, $search->seasonYear);
+        $request = new GetAnimePageRequest($search);
         $page = $this->rememberJson($request, config('anilist.cache_seconds'), fn (): array => $this->fetchPage($request));
 
         return new AniListAnimePageData(

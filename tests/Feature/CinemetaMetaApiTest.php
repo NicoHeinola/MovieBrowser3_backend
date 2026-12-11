@@ -60,9 +60,7 @@ test('an admin gets a page of a catalog', function () {
         ])
         ->assertJsonPath('data.1.imdb_rating', null)
         ->assertJsonPath('meta.current_page', 1)
-        ->assertJsonPath('meta.per_page', 50)
-        // Two titles are less than a full page, so no page follows
-        ->assertJsonPath('links.next', null);
+        ->assertJsonPath('meta.per_page', 50);
 
     expect(saloonSentUrls())->toBe(['https://cinemeta.test/catalog/series/top.json']);
 });
@@ -81,20 +79,37 @@ test('each catalog is asked for, and a later page skips the titles before it', f
     'this year' => ['filter[type]=movie&filter[catalog]=year', 'https://cinemeta.test/catalog/movie/year/genre=2026.json'],
     'page 3' => ['filter[type]=series&filter[catalog]=top&page[number]=3', 'https://cinemeta.test/catalog/series/top/skip=100.json'],
     'page 2 of this year' => ['filter[type]=movie&filter[catalog]=year&page[number]=2', 'https://cinemeta.test/catalog/movie/year/genre=2026&skip=50.json'],
+    'a genre' => ['filter[type]=series&filter[catalog]=imdb_rating&filter[genre]=Sci-Fi&page[number]=2', 'https://cinemeta.test/catalog/series/imdbRating/genre=Sci-Fi&skip=50.json'],
+    'a search of a genre' => ['filter[type]=movie&filter[catalog]=top&filter[search]=the matrix&filter[genre]=Action', 'https://cinemeta.test/catalog/movie/top/search=the%20matrix&genre=Action.json'],
 ]);
 
-test('a full page has a next one', function () {
+test('a page with titles has a next one, even a short one, and an empty page ends the catalog', function (int $titleCount, bool $hasNext) {
     actingAsAdmin();
-    Saloon::fake(['cinemeta.test/*' => MockResponse::make(cinemetaCatalogAnswer(function (array $answer): array {
-        $answer['metas'] = array_fill(0, 50, $answer['metas'][0]);
+    Saloon::fake(['cinemeta.test/*' => MockResponse::make(cinemetaCatalogAnswer(function (array $answer) use ($titleCount): array {
+        $answer['metas'] = array_fill(0, $titleCount, $answer['metas'][0]);
 
         return $answer;
     }))]);
 
-    getJson('/api/v1/cinemeta-metas?filter[type]=series&filter[catalog]=top')
+    $response = getJson('/api/v1/cinemeta-metas?filter[type]=series&filter[catalog]=top')
         ->assertOk()
-        ->assertJsonCount(50, 'data')
-        ->assertJsonPath('links.next', fn (?string $next): bool => str_contains((string) $next, 'page%5Bnumber%5D=2'));
+        ->assertJsonCount($titleCount, 'data');
+
+    expect($response->json('links.next') !== null)->toBe($hasNext);
+})->with([
+    'a full page' => [50, true],
+    // Cinemeta sometimes leaves one title out of a page that has more after it
+    'a page short of one' => [49, true],
+    'an empty page' => [0, false],
+]);
+
+test('a search has one page only', function () {
+    actingAsAdmin();
+    Saloon::fake(['cinemeta.test/*' => MockResponse::make(cinemetaCatalogAnswer())]);
+
+    getJson('/api/v1/cinemeta-metas?filter[type]=series&filter[catalog]=top&filter[search]=breaking')
+        ->assertOk()
+        ->assertJsonPath('links.next', null);
 });
 
 test('a title in the library has its show by name, ignoring case, the oldest when two shows have it', function () {
@@ -145,4 +160,7 @@ test('Cinemeta catalogs validate their query', function (string $query, string $
     'unknown type' => ['filter[type]=anime&filter[catalog]=top', 'filter.type'],
     'unknown catalog' => ['filter[type]=series&filter[catalog]=newest', 'filter.catalog'],
     'page zero' => ['filter[type]=series&filter[catalog]=top&page[number]=0', 'page.number'],
+    'unknown genre' => ['filter[type]=series&filter[catalog]=top&filter[genre]=Anime', 'filter.genre'],
+    'a search of a catalog that can not search' => ['filter[type]=series&filter[catalog]=imdb_rating&filter[search]=breaking', 'filter.search'],
+    'a genre of the year catalog' => ['filter[type]=movie&filter[catalog]=year&filter[genre]=Drama', 'filter.genre'],
 ]);

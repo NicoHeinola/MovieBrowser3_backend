@@ -90,6 +90,15 @@ test('the sort and filters are sent to AniList in its own words', function (stri
     'lowest score' => ['sort=score', ['sort' => ['SCORE']]],
     'a season' => ['filter[season]=fall&filter[season_year]=2026', ['sort' => ['POPULARITY_DESC'], 'season' => 'FALL', 'seasonYear' => 2026]],
     'a year' => ['sort=-score&filter[season_year]=2025', ['sort' => ['SCORE_DESC'], 'seasonYear' => 2025]],
+    'a search' => ['filter[search]=titan', ['sort' => ['POPULARITY_DESC'], 'search' => 'titan']],
+    'genres to include and exclude' => [
+        'filter[genres][]=Action&filter[genres][]=Slice of Life&filter[exclude_genres][]=Sci-Fi',
+        ['sort' => ['POPULARITY_DESC'], 'genres' => ['Action', 'Slice of Life'], 'excludedGenres' => ['Sci-Fi']],
+    ],
+    'start years from and to' => [
+        'filter[min_start_year]=2018&filter[max_start_year]=2020',
+        ['sort' => ['POPULARITY_DESC'], 'startedAfter' => 20180000, 'startedBefore' => 20210000],
+    ],
 ]);
 
 test('a later page is asked for and the last page has no next one', function () {
@@ -206,5 +215,9 @@ test('AniList anime validate their query', function (string $query, string $fiel
     'unknown season' => ['filter[season]=monsoon&filter[season_year]=2026', 'filter.season'],
     'a season without a year' => ['filter[season]=fall', 'filter.season_year'],
     'a year that is not one' => ['filter[season_year]=twenty', 'filter.season_year'],
+    'unknown genre' => ['filter[genres][]=Hentai', 'filter.genres.0'],
+    'unknown excluded genre' => ['filter[exclude_genres][]=Isekai', 'filter.exclude_genres.0'],
+    'a start year out of range' => ['filter[min_start_year]=1800', 'filter.min_start_year'],
+    'a too long search' => ['filter[search]='.str_repeat('a', 101), 'filter.search'],
     'page zero' => ['page[number]=0', 'page.number'],
 ]);

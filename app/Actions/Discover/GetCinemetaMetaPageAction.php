@@ -23,6 +23,7 @@ class GetCinemetaMetaPageAction
     /**
      * One page of a Cinemeta catalog's movies or series, each with its IMDb page to fill a new show from and the
      * library's show of it. The year catalog lists this year's titles.
+     * Only the top catalog can search, and the year catalog can't filter by genre: the request checks both.
      *
      * @return DiscoverPageData<CinemetaMetaResultData>
      *
@@ -30,8 +31,9 @@ class GetCinemetaMetaPageAction
      */
     public function handle(CinemetaMetaQueryData $query): DiscoverPageData
     {
-        $genre = $query->catalog === CinemetaCatalog::Year ? (string) now()->year : null;
-        $catalogPage = $this->cinemetaService->getCatalogPage($query->type, $query->catalog, $genre, $query->page);
+        // The year catalog takes the year in place of a genre
+        $genre = $query->catalog === CinemetaCatalog::Year ? (string) now()->year : $query->genre?->value;
+        $catalogPage = $this->cinemetaService->getCatalogPage($query->type, $query->catalog, $genre, $query->search, $query->page);
         $titlesByImdbId = collect($catalogPage->metas)->mapWithKeys(fn (CinemetaMetaData $meta): array => [(string) $meta->id => [$meta->name]])->all();
         $showIds = $this->resolveShowIdsByTitle->handle($titlesByImdbId);
 
