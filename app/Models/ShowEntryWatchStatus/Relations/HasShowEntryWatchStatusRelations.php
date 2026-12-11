@@ -8,11 +8,17 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 trait HasShowEntryWatchStatusRelations
 {
+    /**
+     * @return BelongsTo<ShowEntry, $this>
+     */
     public function showEntry(): BelongsTo
     {
         return $this->belongsTo(ShowEntry::class);
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

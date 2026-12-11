@@ -34,6 +34,8 @@ class CheckQBittorrentConnectionAction
                 QBittorrentFailure::Unreachable => SetupCheckCode::QBittorrentUnreachable,
                 QBittorrentFailure::LoginFailed => SetupCheckCode::QBittorrentLoginFailed,
                 QBittorrentFailure::Banned => SetupCheckCode::QBittorrentBanned,
+                // A connection test adds no torrent, so qBittorrent can't reject one. Throw it again, so a bug shows
+                QBittorrentFailure::TorrentRejected => throw $exception,
             };
 
             return SetupCheckData::failed($failedCode);

@@ -23,6 +23,8 @@ trait HasTagQuery
 
     /**
      * Tags whose name contains every word of the term, ignoring case.
+     *
+     * @param  Builder<self>  $query
      */
     public function scopeSearch(Builder $query, string ...$terms): void
     {

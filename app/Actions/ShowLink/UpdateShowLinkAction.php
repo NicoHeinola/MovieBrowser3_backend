@@ -3,7 +3,6 @@
 namespace App\Actions\ShowLink;
 
 use App\Actions\ShowLink\Concerns\InteractsWithReciprocalShowLinks;
-use App\Dtos\ShowLink\ReciprocalShowLinkData;
 use App\Dtos\ShowLink\UpdateShowLinkData;
 use App\Models\ShowLink\ShowLink;
 use Illuminate\Support\Arr;
@@ -27,7 +26,7 @@ class UpdateShowLinkAction
             $updatedShowLink = $showLink->fresh();
             $updatedReciprocalData = $this->reciprocalDataFor($updatedShowLink);
 
-            if ($originalReciprocalLink !== null && !$this->matchesReciprocalData($originalReciprocalLink, $updatedReciprocalData)) {
+            if ($originalReciprocalLink !== null && !$updatedReciprocalData->matches($originalReciprocalLink)) {
                 $this->deleteReciprocalUnlessStillImplied($originalReciprocalLink, $updatedShowLink);
             }
 
@@ -35,14 +34,5 @@ class UpdateShowLinkAction
 
             return $updatedShowLink;
         });
-    }
-
-    private function matchesReciprocalData(ShowLink $showLink, ?ReciprocalShowLinkData $reciprocalLinkData): bool
-    {
-        if ($reciprocalLinkData === null) {
-            return false;
-        }
-
-        return $reciprocalLinkData->matches($showLink);
     }
 }

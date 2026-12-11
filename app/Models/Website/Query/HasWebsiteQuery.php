@@ -30,6 +30,8 @@ trait HasWebsiteQuery
 
     /**
      * Websites where every word of the term appears, ignoring case, in the title, url, description or a tag name.
+     *
+     * @param  Builder<self>  $query
      */
     public function scopeSearch(Builder $query, string ...$terms): void
     {

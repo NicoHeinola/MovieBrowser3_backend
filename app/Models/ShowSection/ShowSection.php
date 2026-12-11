@@ -9,6 +9,9 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
+/**
+ * @property int $tag_id A migration renames this column through a helper, which Larastan can't follow
+ */
 #[Fillable(['tag_id', 'description', 'sort_order'])]
 class ShowSection extends Model
 {

@@ -23,6 +23,7 @@
     },
     "require-dev": {
         "fakerphp/faker": "^1.24.1",
+        "larastan/larastan": "^3.16.0",
         "laravel/pail": "^1.2.7",
         "laravel/pint": "^1.32.1",
         "mockery/mockery": "^1.6.15",
@@ -66,6 +67,9 @@
         ],
         "lint:fix": [
             "@php ./vendor/bin/pint"
+        ],
+        "analyse": [
+            "@php ./vendor/bin/phpstan analyse --memory-limit=1G"
         ],
         "post-autoload-dump": [
             "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",

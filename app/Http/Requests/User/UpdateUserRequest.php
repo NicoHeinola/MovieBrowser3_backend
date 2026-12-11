@@ -20,7 +20,7 @@ class UpdateUserRequest extends FormRequest
         return [
             'username' => ['sometimes', 'required', 'string', 'max:255', new UniqueIgnoringCase('users', 'username', $subject?->id)],
             'password' => ['sometimes', 'required', 'confirmed'],
-            'is_admin' => ['sometimes', Rule::prohibitedIf(!($this->user()?->is_admin ?? false)), 'boolean'],
+            'is_admin' => ['sometimes', Rule::prohibitedIf(!($this->user()->is_admin ?? false)), 'boolean'],
         ];
     }
 }

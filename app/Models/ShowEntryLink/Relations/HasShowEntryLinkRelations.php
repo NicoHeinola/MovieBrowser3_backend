@@ -16,6 +16,9 @@ trait HasShowEntryLinkRelations
 {
     use HasTags;
 
+    /**
+     * @return BelongsTo<ShowEntry, $this>
+     */
     public function entry(): BelongsTo
     {
         return $this->belongsTo(ShowEntry::class, 'show_entry_id');

@@ -26,7 +26,8 @@ class ListChangedShowEntryWatchStatusesAction
             ->where('show_entry_watch_statuses.user_id', $user->id)
             ->get(['show_entry_watch_statuses.show_entry_id', 'show_entries.show_id', 'show_entry_watch_statuses.status'])
             ->map(fn (ShowEntryWatchStatus $status): WatchStatusChangeData => new WatchStatusChangeData(
-                $status->show_id,
+                // The join adds show_id. It is not a column of the watch status, so the model has no property for it
+                $status->getAttribute('show_id'),
                 $status->show_entry_id,
                 $status->status,
             ))

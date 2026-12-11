@@ -18,6 +18,9 @@ trait HasUserQuery
         ];
     }
 
+    /**
+     * @param  Builder<self>  $query
+     */
     public function scopeUsernameIgnoringCase(Builder $query, string $username): void
     {
         $query->whereRaw('lower(username) = ?', [mb_strtolower($username)]);

@@ -9,6 +9,8 @@ trait HasShowLinkRelations
 {
     /**
      * Get the show that is the source of this link.
+     *
+     * @return BelongsTo<Show, $this>
      */
     public function sourceShow(): BelongsTo
     {
@@ -17,6 +19,8 @@ trait HasShowLinkRelations
 
     /**
      * Get the show that is the target of this link.
+     *
+     * @return BelongsTo<Show, $this>
      */
     public function targetShow(): BelongsTo
     {

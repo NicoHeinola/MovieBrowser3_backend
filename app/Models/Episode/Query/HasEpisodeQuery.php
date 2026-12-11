@@ -10,6 +10,8 @@ trait HasEpisodeQuery
 {
     /**
      * Episodes that were given a video file, whether it's still there or not.
+     *
+     * @param  Builder<self>  $query
      */
     public function scopeWithVideoFilename(Builder $query): void
     {
@@ -18,6 +20,8 @@ trait HasEpisodeQuery
 
     /**
      * Episodes without a playable file: the file went missing, or none was ever uploaded.
+     *
+     * @param  Builder<self>  $query
      */
     public function scopeMissingVideoFile(Builder $query): void
     {
@@ -26,6 +30,8 @@ trait HasEpisodeQuery
 
     /**
      * Episodes whose uploaded file is gone, unlike episodes that never had one.
+     *
+     * @param  Builder<self>  $query
      */
     public function scopeLostVideoFile(Builder $query): void
     {
@@ -34,6 +40,8 @@ trait HasEpisodeQuery
 
     /**
      * Episodes with a file but no length: not read yet, or unreadable.
+     *
+     * @param  Builder<self>  $query
      */
     public function scopeUnknownVideoDuration(Builder $query): void
     {

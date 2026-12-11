@@ -8,6 +8,8 @@ trait HasDownloadPickQuery
 {
     /**
      * Picks whose file is not their episode's video yet.
+     *
+     * @param  Builder<self>  $query
      */
     public function scopeToImport(Builder $query): void
     {
@@ -16,6 +18,8 @@ trait HasDownloadPickQuery
 
     /**
      * Picks whose file is their episode's video.
+     *
+     * @param  Builder<self>  $query
      */
     public function scopeImported(Builder $query): void
     {

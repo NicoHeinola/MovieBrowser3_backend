@@ -12,10 +12,6 @@ trait InteractsWithReciprocalShowLinks
     {
         $reciprocalLinkData = $this->reciprocalDataFor($showLink);
 
-        if ($reciprocalLinkData === null) {
-            return;
-        }
-
         ShowLink::query()->firstOrCreate($reciprocalLinkData->toArray());
     }
 
@@ -60,14 +56,10 @@ trait InteractsWithReciprocalShowLinks
     {
         $reciprocalLinkData = $this->reciprocalDataFor($showLink);
 
-        if ($reciprocalLinkData === null) {
-            return null;
-        }
-
         return ShowLink::query()->where($reciprocalLinkData->toArray())->first();
     }
 
-    protected function reciprocalDataFor(ShowLink $showLink): ?ReciprocalShowLinkData
+    protected function reciprocalDataFor(ShowLink $showLink): ReciprocalShowLinkData
     {
         return $this->reciprocalData(
             $showLink->source_show_id,
@@ -76,18 +68,12 @@ trait InteractsWithReciprocalShowLinks
         );
     }
 
-    protected function reciprocalData(int $sourceShowId, int $targetShowId, ShowLinkType $type): ?ReciprocalShowLinkData
+    protected function reciprocalData(int $sourceShowId, int $targetShowId, ShowLinkType $type): ReciprocalShowLinkData
     {
-        $reciprocalType = $type->reciprocalType();
-
-        if ($reciprocalType === null) {
-            return null;
-        }
-
         return new ReciprocalShowLinkData(
             sourceShowId: $targetShowId,
             targetShowId: $sourceShowId,
-            type: $reciprocalType,
+            type: $type->reciprocalType(),
         );
     }
 }

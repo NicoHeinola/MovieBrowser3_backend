@@ -7,6 +7,8 @@ use App\Enums\SetupCheckCode;
 /**
  * A failed host bridge call. Its code is always a setup check code, so the setup check can report it as well. The message
  * is for the logs.
+ *
+ * @extends ApiException<SetupCheckCode>
  */
 class HostBridgeException extends ApiException
 {

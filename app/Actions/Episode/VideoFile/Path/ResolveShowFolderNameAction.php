@@ -13,6 +13,6 @@ class ResolveShowFolderNameAction
     {
         $show->loadMissing('titles');
 
-        return $show->titles->firstWhere('is_primary', true)?->title ?? (string) $show->id;
+        return $show->titles->firstWhere('is_primary', true)->title ?? (string) $show->id;
     }
 }

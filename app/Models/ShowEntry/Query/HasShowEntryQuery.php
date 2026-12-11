@@ -21,6 +21,8 @@ trait HasShowEntryQuery
 
     /**
      * Entries the authenticated user has marked with one of the given statuses.
+     *
+     * @param  Builder<self>  $query
      */
     public function scopeWithWatchStatus(Builder $query, string ...$statuses): void
     {

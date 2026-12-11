@@ -16,11 +16,17 @@ trait HasShowRelations
 {
     use HasTags;
 
+    /**
+     * @return HasMany<ShowTitle, $this>
+     */
     public function titles(): HasMany
     {
         return $this->hasMany(ShowTitle::class)->orderByDesc('is_primary')->orderBy('id');
     }
 
+    /**
+     * @return HasMany<ShowEntry, $this>
+     */
     public function entries(): HasMany
     {
         return $this->hasMany(ShowEntry::class)->chaperone('show')->orderBy('sort_order');
@@ -28,6 +34,8 @@ trait HasShowRelations
 
     /**
      * Episodes across all entries; used for counting, so it carries no ordering.
+     *
+     * @return HasManyThrough<Episode, ShowEntry, $this>
      */
     public function episodes(): HasManyThrough
     {
@@ -36,6 +44,8 @@ trait HasShowRelations
 
     /**
      * Watch progress of every user (at most one per user); constrain by user_id when loading for a specific user.
+     *
+     * @return HasMany<ShowWatchProgress, $this>
      */
     public function watchProgress(): HasMany
     {
@@ -44,6 +54,8 @@ trait HasShowRelations
 
     /**
      * Links where this show is the source (i.e. outgoing links)
+     *
+     * @return HasMany<ShowLink, $this>
      */
     public function outgoingLinks(): HasMany
     {
@@ -52,12 +64,17 @@ trait HasShowRelations
 
     /**
      * Links where this show is the target (i.e. incoming links)
+     *
+     * @return HasMany<ShowLink, $this>
      */
     public function incomingLinks(): HasMany
     {
         return $this->hasMany(ShowLink::class, 'target_show_id');
     }
 
+    /**
+     * @return HasMany<Download, $this>
+     */
     public function downloads(): HasMany
     {
         return $this->hasMany(Download::class);

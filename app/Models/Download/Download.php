@@ -13,6 +13,10 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * A torrent handed to qBittorrent. qBittorrent holds its progress; this row holds where its files go.
+ *
+ * @property-read int|null $picked_file_count Loaded with `getPickCounts()`
+ * @property-read int|null $imported_file_count Loaded with `getPickCounts()`
+ * @property-read int|null $waiting_episode_count Loaded with `getPickCounts()`
  */
 #[Fillable(['hash', 'name', 'magnet_url', 'show_id', 'status', 'error_code', 'client_removed_at'])]
 class Download extends Model

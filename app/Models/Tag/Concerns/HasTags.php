@@ -17,6 +17,9 @@ use Illuminate\Database\Eloquent\Relations\MorphToMany;
  */
 trait HasTags
 {
+    /**
+     * @return MorphToMany<Tag, $this>
+     */
     public function tags(): MorphToMany
     {
         return $this->morphToMany(Tag::class, 'taggable')->withTimestamps()->orderByRaw('lower(tags.name)');
@@ -24,6 +27,8 @@ trait HasTags
 
     /**
      * Models with every one of the given tag ids, for `filter[tags.id]`; non-numeric ids match nothing.
+     *
+     * @param  Builder<self>  $query
      */
     public function scopeWithTags(Builder $query, int|string ...$ids): void
     {
@@ -36,6 +41,8 @@ trait HasTags
 
     /**
      * Models with none of the given tag ids, for `filter[exclude_tags]`; non-numeric ids are ignored.
+     *
+     * @param  Builder<self>  $query
      */
     public function scopeWithoutTags(Builder $query, int|string ...$ids): void
     {

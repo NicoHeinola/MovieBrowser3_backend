@@ -11,6 +11,8 @@ trait HasTagRelations
 {
     /**
      * The things that have this tag, of any type. Used to count them.
+     *
+     * @return HasMany<Taggable, $this>
      */
     public function taggables(): HasMany
     {

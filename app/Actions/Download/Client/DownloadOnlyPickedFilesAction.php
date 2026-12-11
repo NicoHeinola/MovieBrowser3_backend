@@ -3,7 +3,9 @@
 namespace App\Actions\Download\Client;
 
 use App\Enums\DownloadStatus;
+use App\Exceptions\DownloadClientNotConfiguredException;
 use App\Exceptions\DownloadNotInClientException;
+use App\Exceptions\QBittorrentUnavailableException;
 use App\Models\Download\Download;
 use App\Services\QBittorrent\QBittorrentService;
 use Illuminate\Support\Facades\DB;
@@ -23,6 +25,8 @@ class DownloadOnlyPickedFilesAction
      * is picked, it stops the torrent.
      *
      * @throws DownloadNotInClientException When qBittorrent no longer has the torrent
+     * @throws DownloadClientNotConfiguredException While downloads are off
+     * @throws QBittorrentUnavailableException When qBittorrent can't be reached
      */
     public function handle(Download $download): void
     {

@@ -7,6 +7,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 trait HasShowTitleRelations
 {
+    /**
+     * @return BelongsTo<Show, $this>
+     */
     public function show(): BelongsTo
     {
         return $this->belongsTo(Show::class);

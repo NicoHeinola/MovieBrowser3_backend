@@ -28,7 +28,8 @@ One word per thing, in code, API, UI texts, docs and commits:
 - `php artisan test --compact`, or `--filter=TagApiTest`, or a file path.
 - `composer test:coverage`: the tests with a line coverage report per file. It needs the pcov extension (`sudo apt install php8.4-pcov`). Don't add `--parallel`: the workers share the test video folder, so file tests fail.
 - `composer lint:check` / `composer lint:fix`: Pint, `laravel` preset (`!$x` without a space after `!`).
-- Run `composer lint:fix` and the relevant tests before calling work done.
+- `composer analyse`: Larastan (PHPStan for Laravel) at the level in `phpstan.neon`, over `app/`, `config/`, `database/` and `routes/`. Fix a finding at its cause. An ignore in `phpstan.neon` needs a comment with the reason.
+- Run `composer lint:fix`, `composer analyse` and the relevant tests before calling work done.
 
 ## Run locally
 

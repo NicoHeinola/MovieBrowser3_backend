@@ -13,6 +13,8 @@ trait HasVideoFileCheckQuery
 {
     /**
      * Checks still making progress.
+     *
+     * @param  Builder<self>  $query
      */
     public function scopeActive(Builder $query): void
     {
@@ -21,6 +23,8 @@ trait HasVideoFileCheckQuery
 
     /**
      * Checks that never finished and stopped making progress: their worker died.
+     *
+     * @param  Builder<self>  $query
      */
     public function scopeStale(Builder $query): void
     {

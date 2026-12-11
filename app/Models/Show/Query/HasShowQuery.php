@@ -45,6 +45,8 @@ trait HasShowQuery
 
     /**
      * Shows where every word of the term appears, ignoring case, in the description, a title, a category name or an entry name.
+     *
+     * @param  Builder<self>  $query
      */
     public function scopeSearch(Builder $query, string ...$terms): void
     {
@@ -65,6 +67,8 @@ trait HasShowQuery
 
     /**
      * Shows the authenticated user has (or, with false, has not) started playing.
+     *
+     * @param  Builder<self>  $query
      */
     public function scopeWithWatchProgress(Builder $query, bool $has = true): void
     {
@@ -77,6 +81,8 @@ trait HasShowQuery
      * Shows whose combined watch status for the authenticated user is one of the given values.
      * The combined status mirrors the frontend's getCombinedWatchStatus: the shared status when every entry has
      * the same one, `mixed` when statuses differ or only some entries have one, and null when no entry has one.
+     *
+     * @param  Builder<self>  $query
      */
     public function scopeWithWatchStatus(Builder $query, string ...$statuses): void
     {
@@ -91,6 +97,8 @@ trait HasShowQuery
 
     /**
      * Shows where every entry has the given status from the authenticated user.
+     *
+     * @param  Builder<self>  $query
      */
     public function scopeWithUniformWatchStatus(Builder $query, string $status): void
     {
@@ -104,6 +112,8 @@ trait HasShowQuery
 
     /**
      * Shows where the authenticated user marked at least one entry, but not every entry with the same status.
+     *
+     * @param  Builder<self>  $query
      */
     public function scopeWithMixedWatchStatus(Builder $query): void
     {
@@ -120,6 +130,8 @@ trait HasShowQuery
 
     /**
      * Shows with at least this many episodes across all their entries.
+     *
+     * @param  Builder<self>  $query
      */
     public function scopeWithMinEpisodeCount(Builder $query, int $count): void
     {
@@ -128,6 +140,8 @@ trait HasShowQuery
 
     /**
      * Shows with at most this many episodes across all their entries. A show without episodes counts as 0.
+     *
+     * @param  Builder<self>  $query
      */
     public function scopeWithMaxEpisodeCount(Builder $query, int $count): void
     {
@@ -136,6 +150,8 @@ trait HasShowQuery
 
     /**
      * Shows with at least one episode lacking its video file. Only `true` filters; any other value is ignored.
+     *
+     * @param  Builder<self>  $query
      */
     public function scopeWithMissingVideoFile(Builder $query, mixed $value = true): void
     {
@@ -147,6 +163,8 @@ trait HasShowQuery
 
     /**
      * Shows with at least one episode whose uploaded video file is gone. Only `true` filters; any other value is ignored.
+     *
+     * @param  Builder<self>  $query
      */
     public function scopeWithLostVideoFile(Builder $query, mixed $value = true): void
     {
@@ -158,6 +176,8 @@ trait HasShowQuery
     /**
      * Shows whose combined watch status for the authenticated user is none of the given values.
      * A show without a combined status is never excluded.
+     *
+     * @param  Builder<self>  $query
      */
     public function scopeWithoutWatchStatus(Builder $query, string ...$statuses): void
     {
@@ -168,6 +188,8 @@ trait HasShowQuery
 
     /**
      * Shows with at least one entry the authenticated user has marked with one of the given statuses.
+     *
+     * @param  Builder<self>  $query
      */
     public function scopeWithEntryWatchStatus(Builder $query, string ...$statuses): void
     {
@@ -178,6 +200,8 @@ trait HasShowQuery
 
     /**
      * Shows with no entry the authenticated user has marked with one of the given statuses.
+     *
+     * @param  Builder<self>  $query
      */
     public function scopeWithoutEntryWatchStatus(Builder $query, string ...$statuses): void
     {
@@ -188,6 +212,8 @@ trait HasShowQuery
 
     /**
      * Shows with a link for every one of the given link tag ids, in any entry; non-numeric ids match nothing.
+     *
+     * @param  Builder<self>  $query
      */
     public function scopeWithLinkTags(Builder $query, int|string ...$ids): void
     {
@@ -200,6 +226,8 @@ trait HasShowQuery
 
     /**
      * Shows with no link that has one of the given link tag ids; non-numeric ids are ignored.
+     *
+     * @param  Builder<self>  $query
      */
     public function scopeWithoutLinkTags(Builder $query, int|string ...$ids): void
     {

@@ -29,7 +29,7 @@ class ResolveDownloadDetailsAction
             return new DownloadDetailsData($download, DownloadStatus::Failed, DownloadErrorCode::ClientLostTorrent, null, $files);
         }
 
-        if ($download->status === DownloadStatus::WaitingForFiles && $torrent?->hasMetadata === false) {
+        if ($download->status === DownloadStatus::WaitingForFiles && $torrent->hasMetadata === false) {
             return new DownloadDetailsData($download, DownloadStatus::FetchingMetadata, $download->error_code, $torrent, $files);
         }
 

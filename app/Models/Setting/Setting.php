@@ -30,6 +30,8 @@ class Setting extends Model
     /**
      * Get the value attribute, cast based on the type. A `secret` is stored encrypted with the app key; empty stays
      * empty.
+     *
+     * @return Attribute<mixed, mixed>
      */
     protected function value(): Attribute
     {

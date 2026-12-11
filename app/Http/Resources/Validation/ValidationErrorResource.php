@@ -53,14 +53,14 @@ class ValidationErrorResource extends JsonResource
     {
         $rules = array_filter($rules, fn (string $rule): bool => !is_subclass_of($rule, CodedRule::class), ARRAY_FILTER_USE_KEY);
 
-        return array_values(array_map(function (string $rule, array $parameters): array {
+        return array_map(function (string $rule, array $parameters): array {
             $code = ValidationErrorCode::tryFrom(Str::snake(class_basename($rule))) ?? ValidationErrorCode::Invalid;
 
             // Only the limits are worth showing; other rules' parameters are internals such as table names
             $hasLimit = in_array($code, [ValidationErrorCode::Min, ValidationErrorCode::Max], true);
 
             return $this->error($code->value, $hasLimit ? ['value' => (string) $parameters[0]] : []);
-        }, array_keys($rules), $rules));
+        }, array_keys($rules), $rules);
     }
 
     /**

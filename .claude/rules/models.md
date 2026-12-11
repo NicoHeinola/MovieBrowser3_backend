@@ -26,6 +26,9 @@ class X extends Model
 }
 ```
 
+- `composer analyse` (Larastan) knows a relation's model only from its generic return type, and a scope's from its `$query` type. Give every relation `@return HasMany<Episode, $this>` (`HasManyThrough<Episode, ShowEntry, $this>`), and every scope `@param Builder<self> $query`. Without them it sees a plain `Model`.
+- A `casts()` method with `@return array<string, string>` hides the cast keys from Larastan. That is one more reason for `protected $casts`.
+
 ## Query Traits
 
 - Expose `getAllowedFilters()` and `getAllowedSorts()`; put scopes (`scopeSearch`, `scopeWithTags`) here too. Never parse request input or shape responses.

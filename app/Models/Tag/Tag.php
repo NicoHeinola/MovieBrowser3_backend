@@ -23,18 +23,12 @@ class Tag extends Model
     use HasTagQuery;
     use HasTagRelations;
 
+    protected $casts = [
+        'type' => TagType::class,
+    ];
+
     protected static function newFactory(): TagFactory
     {
         return TagFactory::new();
-    }
-
-    /**
-     * @return array<string, string>
-     */
-    protected function casts(): array
-    {
-        return [
-            'type' => TagType::class,
-        ];
     }
 }

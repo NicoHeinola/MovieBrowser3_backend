@@ -11,7 +11,7 @@ enum ShowLinkType: string
     case SuggestedPrevious = 'suggested_previous';
     case SpinOff = 'spin_off';
 
-    public function reciprocalType(): ?self
+    public function reciprocalType(): self
     {
         return match ($this) {
             self::Sequel => self::Prequel,
@@ -20,7 +20,6 @@ enum ShowLinkType: string
             self::SuggestedPrevious => self::SuggestedNext,
             self::SpinOff => self::Prequel,
             self::TvSpecial => self::Prequel,
-            default => null,
         };
     }
 }

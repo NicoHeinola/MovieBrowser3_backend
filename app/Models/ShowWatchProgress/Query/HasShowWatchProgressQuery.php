@@ -8,6 +8,8 @@ trait HasShowWatchProgressQuery
 {
     /**
      * The progress that VLC can continue from: it has a position after the start.
+     *
+     * @param  Builder<self>  $query
      */
     public function scopeResumable(Builder $query): void
     {

@@ -10,6 +10,8 @@ trait HasTaggableRelations
 {
     /**
      * The thing that has the tag, such as a website or a link.
+     *
+     * @return MorphTo<Model, $this>
      */
     public function taggable(): MorphTo
     {

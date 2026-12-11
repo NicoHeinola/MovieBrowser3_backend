@@ -1,0 +1,26 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+
+parameters:
+    level: 5
+    paths:
+        - app/
+        - config/
+        - database/
+        - routes/
+    ignoreErrors:
+        # Postgres rejects FOR UPDATE on count(*), so the locked admin ids are counted in PHP
+        -
+            identifier: larastan.noUnnecessaryCollectionCall
+            path: app/Actions/User/UpdateUserAction.php
+            count: 1
+        # The installer passes the admin login as process variables. In config, the cached config file would keep the password
+        -
+            identifier: larastan.noEnvCallsOutsideOfConfig
+            path: database/migrations/2026_04_06_120100_seed_admin_user.php
+            count: 2
+        # PHPStan types a closure's parameter only from the method it is passed to. These closures run on DownloadPick queries
+        -
+            identifier: method.notFound
+            path: app/Models/Download/Query/HasDownloadQuery.php
+            count: 2
