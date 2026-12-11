@@ -42,6 +42,10 @@ It starts the server on port 8765, the queue and import workers, and the schedul
 composer test
 ```
 
+## How It Works
+
+[docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md) lists what can fail halfway in each risky flow (show save, imports, file copies, video base folder moves, workers, VLC, host bridge), and what protects it.
+
 ## Production
 
 A Docker deploy, built on the host from the newest release tag of each repo, with a host-side VLC bridge. [deploy/README.md](deploy/README.md) is the step-by-step install guide, and [deploy/TECHNICAL.md](deploy/TECHNICAL.md) explains how it works. To publish, release the backend and then the frontend, and run `~/prod_codes/MovieBrowser3/moviebrowser3 update`.

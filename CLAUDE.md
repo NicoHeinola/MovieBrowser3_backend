@@ -65,6 +65,7 @@ tests/Feature/XApiTest.php
 - Routes live in `routes/api.php` under `v1`: reads in the `auth:sanctum` group, writes in the `['auth:sanctum', 'admin']` group.
 - An action that writes more than once does it in a `DB::transaction` (`tests/Unit/ActionTransactionTest.php`); a single write needs none.
 - Enums are string-backed and live in `app/Enums`.
+- `docs/HOW_IT_WORKS.md` lists what protects each risky flow (imports, file copies, video base folder moves, workers, scheduler, VLC, host bridge). A change to one of these guarantees updates that page in the same commit.
 - `tests/Unit/ArchitectureTest.php` checks the layer rules that code can show (models don't use actions, actions get no requests, resources don't touch the disk, ...). A new checkable rule goes there, not only into prose.
 
 ## Releases
