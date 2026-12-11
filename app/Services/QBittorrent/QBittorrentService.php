@@ -9,6 +9,7 @@ use App\Dtos\QBittorrent\QBittorrentTorrentData;
 use App\Enums\QBittorrentFailure;
 use App\Exceptions\DownloadClientNotConfiguredException;
 use App\Exceptions\QBittorrentUnavailableException;
+use App\Services\LenientJsonResponse;
 use App\Services\QBittorrent\Requests\AddTorrentRequest;
 use App\Services\QBittorrent\Requests\DeleteTorrentRequest;
 use App\Services\QBittorrent\Requests\GetTorrentFilesRequest;
@@ -22,7 +23,6 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
 use Saloon\Exceptions\Request\FatalRequestException;
 use Saloon\Http\Request;
-use Saloon\Http\Response;
 
 /**
  * Talks to qBittorrent, the torrent client that downloads for the app, through its Web API (v2). It reaches the qBittorrent
@@ -156,7 +156,7 @@ class QBittorrentService
      * @throws DownloadClientNotConfiguredException While downloads are off
      * @throws QBittorrentUnavailableException
      */
-    private function sendRequest(Request $request): Response
+    private function sendRequest(Request $request): LenientJsonResponse
     {
         return $this->sendRequestWith(new QBittorrentConnector, $request);
     }
@@ -166,7 +166,7 @@ class QBittorrentService
      *
      * @throws QBittorrentUnavailableException
      */
-    private function sendRequestWith(QBittorrentConnector $connector, Request $request): Response
+    private function sendRequestWith(QBittorrentConnector $connector, Request $request): LenientJsonResponse
     {
         try {
             $response = $connector->send($request);
@@ -175,7 +175,7 @@ class QBittorrentService
         }
 
         if ($response->failed() && $response->status() !== 404) {
-            $body = mb_substr($response->body(), 0, 500);
+            $body = $response->getBodyStart(500);
             Log::warning("qBittorrent answered {$response->status()} to {$request->resolveEndpoint()}: {$body}");
 
             throw new QBittorrentUnavailableException(QBittorrentFailure::Unreachable);

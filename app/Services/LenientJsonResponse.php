@@ -20,4 +20,13 @@ class LenientJsonResponse extends Response
             return $key === null ? [] : $default;
         }
     }
+
+    /**
+     * The start of the body, for a log line. It keeps the log short and still shows what the system answered, such as a
+     * bot check's page. The cut never splits a UTF-8 character.
+     */
+    public function getBodyStart(int $length = 200): string
+    {
+        return mb_substr($this->body(), 0, $length);
+    }
 }

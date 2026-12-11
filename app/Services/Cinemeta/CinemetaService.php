@@ -8,10 +8,10 @@ use App\Enums\CinemetaType;
 use App\Exceptions\ShowTemplateNotFoundException;
 use App\Exceptions\ShowTemplateUnavailableException;
 use App\Services\Cinemeta\Requests\GetMetaRequest;
+use App\Services\LenientJsonResponse;
 use App\Services\ShowTemplateSource;
 use Illuminate\Support\Facades\Log;
 use Saloon\Exceptions\Request\FatalRequestException;
-use Saloon\Http\Response;
 
 /**
  * Talks to Cinemeta, Stremio's free catalog of IMDb's movies and series: it describes the show behind an IMDb title
@@ -90,9 +90,9 @@ class CinemetaService implements ShowTemplateSource
     /**
      * Logs what Cinemeta answered instead of a usable answer.
      */
-    private function logFailedResponse(Response $response): void
+    private function logFailedResponse(LenientJsonResponse $response): void
     {
-        $body = mb_substr($response->body(), 0, 200);
+        $body = $response->getBodyStart();
         Log::warning("Cinemeta answered {$response->status()}: {$body}");
     }
 }

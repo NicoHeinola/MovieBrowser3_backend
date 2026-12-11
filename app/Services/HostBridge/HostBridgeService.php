@@ -8,9 +8,9 @@ use App\Services\HostBridge\Requests\CheckVlcCanStartRequest;
 use App\Services\HostBridge\Requests\ConvertToWindowsPathsRequest;
 use App\Services\HostBridge\Requests\CopyFileRequest;
 use App\Services\HostBridge\Requests\LaunchRequest;
+use App\Services\LenientJsonResponse;
 use Saloon\Exceptions\Request\FatalRequestException;
 use Saloon\Http\Request;
-use Saloon\Http\Response;
 
 /**
  * Talks to the host bridge (deploy/host_bridge.py), which starts VLC, converts paths and copies files for a
@@ -78,7 +78,7 @@ class HostBridgeService
      *
      * @throws HostBridgeException
      */
-    private function sendRequest(Request $request, ?string $binary = null): Response
+    private function sendRequest(Request $request, ?string $binary = null): LenientJsonResponse
     {
         $url = config('host_bridge.url');
 

@@ -7,6 +7,7 @@ use App\Dtos\ShowTemplate\ShowTemplateData;
 use App\Exceptions\MalUnavailableException;
 use App\Exceptions\ShowTemplateNotFoundException;
 use App\Exceptions\ShowTemplateUnavailableException;
+use App\Services\LenientJsonResponse;
 use App\Services\Mal\Requests\GetAnimePageRequest;
 use App\Services\Mal\Requests\SearchAnimeRequest;
 use App\Services\RemembersJson;
@@ -14,7 +15,6 @@ use App\Services\ShowTemplateSource;
 use Illuminate\Support\Facades\Log;
 use Saloon\Exceptions\Request\FatalRequestException;
 use Saloon\Http\Request;
-use Saloon\Http\Response;
 
 /**
  * Talks to MyAnimeList (MAL), an anime database: it searches its anime, and describes the show behind one of its
@@ -101,9 +101,9 @@ class MalService implements ShowTemplateSource
     /**
      * Sends a request to MAL.
      *
-     * @return Response|null The answer, or null when MAL didn't answer (logged)
+     * @return LenientJsonResponse|null The answer, or null when MAL didn't answer (logged)
      */
-    private function sendRequest(Request $request): ?Response
+    private function sendRequest(Request $request): ?LenientJsonResponse
     {
         try {
             return (new MalConnector)->send($request);
@@ -117,10 +117,10 @@ class MalService implements ShowTemplateSource
     /**
      * Logs what MAL answered instead of a usable answer; a missing answer was logged when it happened.
      */
-    private function logFailedResponse(?Response $response): void
+    private function logFailedResponse(?LenientJsonResponse $response): void
     {
         if ($response !== null) {
-            $body = mb_substr($response->body(), 0, 200);
+            $body = $response->getBodyStart();
             Log::warning("MyAnimeList answered {$response->status()}: {$body}");
         }
     }

@@ -10,6 +10,7 @@ use App\Dtos\ShowTemplate\ShowTemplateData;
 use App\Exceptions\ShowTemplateNotFoundException;
 use App\Exceptions\ShowTemplateUnavailableException;
 use App\Exceptions\TorrentSiteUnavailableException;
+use App\Services\LenientJsonResponse;
 use App\Services\NekoBt\Requests\GetMediaRequest;
 use App\Services\NekoBt\Requests\SearchTorrentsRequest;
 use App\Services\RemembersJson;
@@ -17,7 +18,6 @@ use App\Services\ShowTemplateSource;
 use Illuminate\Support\Facades\Log;
 use Saloon\Exceptions\Request\FatalRequestException;
 use Saloon\Http\Request;
-use Saloon\Http\Response;
 
 /**
  * Talks to nekoBT, an anime torrent tracker, through its public JSON API: it searches its torrents, and describes the
@@ -101,9 +101,9 @@ class NekoBtService implements ShowTemplateSource
     /**
      * Sends a request to the API.
      *
-     * @return Response|null The answer, or null when nekoBT didn't answer (logged)
+     * @return LenientJsonResponse|null The answer, or null when nekoBT didn't answer (logged)
      */
-    private function sendRequest(Request $request): ?Response
+    private function sendRequest(Request $request): ?LenientJsonResponse
     {
         try {
             return (new NekoBtConnector)->send($request);
@@ -118,7 +118,7 @@ class NekoBtService implements ShowTemplateSource
      * Whether a response is a successful API answer. The API wraps every answer in `{ error, data }` and reports
      * failures as `{ error: true, message }`. A bot check answers with an HTML page instead.
      */
-    private function isSuccessfulResponse(Response $response): bool
+    private function isSuccessfulResponse(LenientJsonResponse $response): bool
     {
         return $response->successful() && $response->json('error') === false;
     }
@@ -126,10 +126,10 @@ class NekoBtService implements ShowTemplateSource
     /**
      * Logs what nekoBT answered instead of a usable answer; a missing answer was logged when it happened.
      */
-    private function logFailedResponse(?Response $response): void
+    private function logFailedResponse(?LenientJsonResponse $response): void
     {
         if ($response !== null) {
-            $message = $response->json('message') ?? mb_substr($response->body(), 0, 200);
+            $message = $response->json('message') ?? $response->getBodyStart();
             Log::warning("nekoBT answered {$response->status()}: {$message}");
         }
     }

@@ -4,12 +4,12 @@ namespace App\Services\Vlc;
 
 use App\Dtos\EpisodePlayback\VlcConnectionData;
 use App\Dtos\EpisodePlayback\VlcStatusData;
+use App\Services\LenientJsonResponse;
 use App\Services\Vlc\Requests\EnqueueRequest;
 use App\Services\Vlc\Requests\GetStatusRequest;
 use App\Services\Vlc\Requests\PlayRequest;
 use Saloon\Exceptions\Request\FatalRequestException;
 use Saloon\Http\Request;
-use Saloon\Http\Response;
 
 /**
  * One VLC window the app started, through its web interface. Each has its own port and password.
@@ -53,7 +53,7 @@ class VlcService
         return $this->sendRequest(new PlayRequest($path, $startSeconds)) !== null;
     }
 
-    private function sendRequest(Request $request): ?Response
+    private function sendRequest(Request $request): ?LenientJsonResponse
     {
         $connector = new VlcConnector($this->vlcConnection);
 
