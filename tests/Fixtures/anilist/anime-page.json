@@ -1,0 +1,78 @@
+{
+    "data": {
+        "Page": {
+            "pageInfo": {
+                "hasNextPage": true
+            },
+            "media": [
+                {
+                    "id": 195539,
+                    "idMal": 61990,
+                    "title": {
+                        "english": "Cyberpunk: Edgerunners 2",
+                        "romaji": "Cyberpunk: Edgerunners 2",
+                        "native": "サイバーパンク: エッジランナーズ2"
+                    },
+                    "synonyms": [
+                        "サイバーパンク: エッジランナーズ II",
+                        "Cyberpunk: Edgerunners II",
+                        "CYBERPUNK: อาชญากรแดนเถื่อน 2",
+                        "Cyberpunk: Mercenários 2"
+                    ],
+                    "description": "<i>Cyberpunk: Edgerunners 2</i> pulls you back into Night City, where lives become entangled to the extreme. Weak, a washed-up cyberpunk legend, is now forced to live without chrome as he searches for a sense of purpose in a world that’s passed him by. Meanwhile, the deadly nomad D sets out on a path to revenge that brings him close to corpo secrets never meant to be found. Across this ten-episode standalone series, uncover a story of family, obsession, legacy — and how your lens reflects the stories of the people around you..<br><br>\n\nWhen the world is blinded by spectacle, what extremes do you have to go to make your story matter?<br><br>\n(Source: Cyberpunk: Edgerunners 2 Official Site, Official Twitter)",
+                    "coverImage": {
+                        "extraLarge": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx195539-4LdfmKIHzuxr.png"
+                    },
+                    "bannerImage": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/195539-lO5SUdp4SOrq.jpg",
+                    "trailer": {
+                        "id": "AtJMSUpG9GQ",
+                        "site": "youtube"
+                    },
+                    "genres": [
+                        "Action",
+                        "Drama",
+                        "Sci-Fi"
+                    ],
+                    "averageScore": 82,
+                    "episodes": 10,
+                    "seasonYear": 2026
+                },
+                {
+                    "id": 140960,
+                    "idMal": 50265,
+                    "title": {
+                        "english": "SPY x FAMILY",
+                        "romaji": "SPY×FAMILY",
+                        "native": "SPY×FAMILY"
+                    },
+                    "synonyms": [
+                        "SxF",
+                        "스파이 패밀리",
+                        "间谍过家家",
+                        "Семья шпиона",
+                        "سباي إكس فاميلي",
+                        "Gia Đình Điệp Viên"
+                    ],
+                    "description": "Everyone has a part of themselves they cannot show to anyone else.\n<br><br>\nAt a time when all nations of the world were involved in a fierce war of information happening behind closed doors, Ostania and Westalis had been in a state of cold war against one another for decades. The Westalis Intelligence Services' Eastern-Focused Division (WISE) sends their most talented spy, \"Twilight,\" on a top-secret mission to investigate the movements of Donovan Desmond, the chairman of Ostania's National Unity Party, who is threatening peace efforts between the two nations.\n<br><br>\nThis mission is known as \"Operation Strix.\" It consists of \"putting together a family in one week in order to infiltrate social gatherings organized by the elite school that Desmond's son attends.\" <br><br>\n\"Twilight\" takes on the identity of psychiatrist Loid Forger and starts looking for family members. But Anya, the daughter he adopts, turns out to have the ability to read people's minds, while his wife, Yor, is an assassin! With it being in each of their own interests to keep these facts hidden, they start living together while concealing their true identities from one another. <br>\nWorld peace is now in the hands of this brand-new family as they embark on an adventure full of surprises.\n<br><br>\n(Source: Crunchyroll)",
+                    "coverImage": {
+                        "extraLarge": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx140960-Kb6R5nYQfjmP.jpg"
+                    },
+                    "bannerImage": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/140960-Z7xSvkRxHKfj.jpg",
+                    "trailer": {
+                        "id": "_VRxEEBa1XU",
+                        "site": "youtube"
+                    },
+                    "genres": [
+                        "Action",
+                        "Comedy",
+                        "Slice of Life",
+                        "Supernatural"
+                    ],
+                    "averageScore": 83,
+                    "episodes": 12,
+                    "seasonYear": 2022
+                }
+            ]
+        }
+    }
+}

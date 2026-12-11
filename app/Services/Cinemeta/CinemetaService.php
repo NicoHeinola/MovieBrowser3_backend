@@ -2,24 +2,61 @@
 
 namespace App\Services\Cinemeta;
 
+use App\Dtos\Cinemeta\CinemetaCatalogPageData;
 use App\Dtos\Cinemeta\CinemetaMetaData;
 use App\Dtos\ShowTemplate\ShowTemplateData;
+use App\Enums\CinemetaCatalog;
 use App\Enums\CinemetaType;
+use App\Exceptions\CinemetaUnavailableException;
 use App\Exceptions\ShowTemplateNotFoundException;
 use App\Exceptions\ShowTemplateUnavailableException;
+use App\Services\Cinemeta\Requests\GetCatalogRequest;
 use App\Services\Cinemeta\Requests\GetMetaRequest;
 use App\Services\LenientJsonResponse;
+use App\Services\RemembersJson;
 use App\Services\ShowTemplateSource;
 use Illuminate\Support\Facades\Log;
 use Saloon\Exceptions\Request\FatalRequestException;
 
 /**
- * Talks to Cinemeta, Stremio's free catalog of IMDb's movies and series: it describes the show behind an IMDb title
- * page (`https://www.imdb.com/title/tt0903747/`) as a show template. IMDb itself has no free API. The connector and
- * request next to it describe the call and the mapper translates the answer; this class only asks and checks it.
+ * Talks to Cinemeta, Stremio's free catalog of IMDb's movies and series: it lists the titles of its catalogs, and
+ * describes the show behind an IMDb title page (`https://www.imdb.com/title/tt0903747/`) as a show template. IMDb itself
+ * has no free API. The connector and requests next to it describe the calls and the DTOs translate the answers; this
+ * class only asks and checks them.
  */
 class CinemetaService implements ShowTemplateSource
 {
+    use RemembersJson;
+
+    /** How many titles a catalog page holds. Cinemeta decides it; a page can't ask for more or fewer. */
+    public const int CATALOG_PAGE_SIZE = 50;
+
+    /**
+     * One page of a catalog's movies or series, optionally of one genre. The year catalog takes a year as its genre.
+     *
+     * @throws CinemetaUnavailableException When Cinemeta can't be reached or answers with an error
+     */
+    public function getCatalogPage(CinemetaType $type, CinemetaCatalog $catalog, ?string $genre, int $page): CinemetaCatalogPageData
+    {
+        $request = new GetCatalogRequest($type, $catalog, $genre, ($page - 1) * self::CATALOG_PAGE_SIZE);
+        $metas = $this->rememberJson($request, config('cinemeta.cache_seconds'), fn (): array => $this->fetchCatalogMetas($request));
+
+        return new CinemetaCatalogPageData(
+            metas: array_map(fn (array $meta): CinemetaMetaData => CinemetaMetaData::from($meta), $metas),
+            page: $page,
+            perPage: self::CATALOG_PAGE_SIZE,
+            hasMore: count($metas) >= self::CATALOG_PAGE_SIZE,
+        );
+    }
+
+    /**
+     * The link to an IMDb title page, such as `https://www.imdb.com/title/tt0903747/`.
+     */
+    public function getImdbTitleUrl(string $imdbId): string
+    {
+        return rtrim((string) config('cinemeta.imdb_url'), '/')."/title/{$imdbId}/";
+    }
+
     public function supportsShowTemplateUrl(string $url): bool
     {
         return $this->getImdbIdFromUrl($url) !== null;
@@ -85,6 +122,30 @@ class CinemetaService implements ShowTemplateSource
         }
 
         return CinemetaMetaData::from($response->json('meta'));
+    }
+
+    /**
+     * @return list<array<string, mixed>> Cinemeta's `metas`
+     *
+     * @throws CinemetaUnavailableException
+     */
+    private function fetchCatalogMetas(GetCatalogRequest $request): array
+    {
+        try {
+            $response = (new CinemetaConnector)->send($request);
+        } catch (FatalRequestException $exception) {
+            Log::warning("Cinemeta did not answer: {$exception->getMessage()}");
+
+            throw new CinemetaUnavailableException;
+        }
+
+        if (!$response->successful() || !is_array($response->json('metas'))) {
+            $this->logFailedResponse($response);
+
+            throw new CinemetaUnavailableException;
+        }
+
+        return $response->json('metas');
     }
 
     /**

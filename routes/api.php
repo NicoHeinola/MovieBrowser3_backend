@@ -1,8 +1,10 @@
 <?php
 
+use App\Http\Controllers\AniListAnimeController;
 use App\Http\Controllers\AppVersionController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BackupController;
+use App\Http\Controllers\CinemetaMetaController;
 use App\Http\Controllers\DashboardStatsController;
 use App\Http\Controllers\DownloadController;
 use App\Http\Controllers\DownloadFilesController;
@@ -87,6 +89,8 @@ Route::prefix('v1')->group(function (): void {
         Route::apiSingleton('downloads.files', DownloadFilesController::class)->only(['update']);
         Route::apiSingleton('downloads.retry', DownloadRetryController::class)->creatable()->only(['store']);
         Route::apiResource('mal-anime', MalAnimeController::class)->only(['index']);
+        Route::apiResource('anilist-anime', AniListAnimeController::class)->only(['index']);
+        Route::apiResource('cinemeta-metas', CinemetaMetaController::class)->only(['index']);
         // A show described by an outside page, for the show editor to start from; nothing is saved
         Route::apiSingleton('show-template', ShowTemplateController::class)->only(['show']);
 

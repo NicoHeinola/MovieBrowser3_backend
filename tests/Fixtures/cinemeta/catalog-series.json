@@ -1,0 +1,53 @@
+{
+    "metas": [
+        {
+            "id": "tt31038430",
+            "imdb_id": "tt31038430",
+            "type": "series",
+            "name": "The Hunting Wives",
+            "description": "Sophie O'Neil moves to deep East Texas and succumbs to socialite Margo's charms. Her life is soon consumed by obsession, seduction, and murder.",
+            "poster": "https://images.metahub.space/poster/small/tt31038430/img",
+            "background": "https://images.metahub.space/background/medium/tt31038430/img",
+            "logo": "https://images.metahub.space/logo/medium/tt31038430/img",
+            "genres": [
+                "Drama",
+                "Mystery",
+                "Thriller"
+            ],
+            "trailers": [
+                {
+                    "source": "uZvZfqiAhdQ",
+                    "type": "Trailer"
+                }
+            ],
+            "imdbRating": "6.8",
+            "releaseInfo": "2025–"
+        },
+        {
+            "id": "tt36475261",
+            "imdb_id": "tt36475261",
+            "type": "series",
+            "name": "Pride and Prejudice",
+            "description": "Elizabeth Bennet and wealthy landowner Fitzwilliam Darcy navigate pride and prejudice as obstacles in their complex relationship before finding love and marriage.",
+            "poster": "https://images.metahub.space/poster/small/tt36475261/img",
+            "background": "https://images.metahub.space/background/medium/tt36475261/img",
+            "logo": "https://images.metahub.space/logo/medium/tt36475261/img",
+            "genres": [
+                "Drama",
+                "Romance"
+            ],
+            "trailers": [
+                {
+                    "source": "_A8hp6afV-0",
+                    "type": "Trailer"
+                },
+                {
+                    "source": "KuRYRhP6kag",
+                    "type": "Trailer"
+                }
+            ],
+            "imdbRating": "",
+            "releaseInfo": "2026–"
+        }
+    ]
+}

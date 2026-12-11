@@ -4,6 +4,7 @@ namespace App\Services;
 
 use Closure;
 use Illuminate\Support\Facades\Cache;
+use Saloon\Contracts\Body\HasBody;
 use Saloon\Http\Request;
 
 /**
@@ -19,10 +20,19 @@ trait RemembersJson
      */
     private function rememberJson(Request $request, int $seconds, Closure $fetchJson): array
     {
-        $query = json_encode($request->query()->all());
-        // Hashed, because a cache key has a length limit
-        $requestHash = hash('xxh128', $request->resolveEndpoint().$query);
+        return Cache::remember('json.'.$request::class.".{$this->getRequestHash($request)}", $seconds, $fetchJson);
+    }
 
-        return Cache::remember('json.'.$request::class.".{$requestHash}", $seconds, $fetchJson);
+    /**
+     * What makes two requests of one class differ: the endpoint, the query and the body. Hashed, because a cache key has
+     * a length limit.
+     */
+    private function getRequestHash(Request $request): string
+    {
+        $query = json_encode($request->query()->all());
+        // Only requests that send something have a body, such as AniList's GraphQL questions
+        $body = $request instanceof HasBody ? json_encode($request->body()->all()) : '';
+
+        return hash('xxh128', $request->resolveEndpoint().$query.$body);
     }
 }

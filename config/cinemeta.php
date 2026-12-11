@@ -11,4 +11,7 @@ return [
     // Seconds to wait for an answer before Cinemeta counts as unavailable
     'timeout_seconds' => 10,
 
+    // How long a catalog page is reused, so browsing the discover page again doesn't ask Cinemeta again
+    'cache_seconds' => 3600,
+
 ];

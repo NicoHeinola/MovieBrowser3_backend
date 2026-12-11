@@ -16,6 +16,8 @@ enum ApiErrorCode: string
     case ShowTemplateNotFound = 'show_template_not_found';
     case ShowTemplateUnavailable = 'show_template_unavailable';
     case MalUnavailable = 'mal_unavailable';
+    case AniListUnavailable = 'anilist_unavailable';
+    case CinemetaUnavailable = 'cinemeta_unavailable';
     case QBittorrentUnavailable = 'qbittorrent_unavailable';
     case DownloadClientNotConfigured = 'download_client_not_configured';
     case DownloadExists = 'download_exists';

@@ -2,6 +2,7 @@
 
 use App\Models\Tag\Tag;
 use App\Models\User\User;
+use App\Services\AniList\Requests\GetAnimeRequest;
 use Saloon\Http\Faking\MockResponse;
 use Saloon\Laravel\Facades\Saloon;
 
@@ -15,6 +16,8 @@ beforeEach(function () {
         'mal.base_url' => 'https://mal.test',
         'cinemeta.api_url' => 'https://cinemeta.test',
         'cinemeta.imdb_url' => 'https://www.imdb.test',
+        'anilist.api_url' => 'https://graphql.anilist.test',
+        'anilist.base_url' => 'https://anilist.test',
     ]);
 });
 
@@ -55,6 +58,19 @@ function malAnimePage(int $id, ?callable $change = null): string
 function cinemetaAnswer(string $type, ?callable $change = null): array
 {
     $answer = json_decode(file_get_contents(base_path("tests/Fixtures/cinemeta/{$type}.json")), true);
+
+    return $change !== null ? $change($answer) : $answer;
+}
+
+/**
+ * A saved AniList answer for Attack on Titan, optionally changed before it's sent.
+ *
+ * @param  callable(array<string, mixed>): array<string, mixed>|null  $change
+ * @return array<string, mixed>
+ */
+function aniListAnimeAnswer(?callable $change = null): array
+{
+    $answer = json_decode(file_get_contents(base_path('tests/Fixtures/anilist/anime-16498.json')), true);
 
     return $change !== null ? $change($answer) : $answer;
 }
@@ -176,7 +192,7 @@ test('a link no source reads is turned away', function (string $url, string $cod
         ->assertJsonPath('errors.url.0.code', $code);
     Saloon::assertNothingSent();
 })->with([
-    'another site' => ['https://anilist.co/anime/21613', 'unsupported_show_template_url'],
+    'another site' => ['https://kitsu.app/anime/attack-on-titan', 'unsupported_show_template_url'],
     'a nekoBT torrent page' => ['https://nekobt.test/torrents/7338487288586', 'unsupported_show_template_url'],
     'not a link' => ['nekobt media s1453', 'url'],
 ]);
@@ -400,4 +416,76 @@ test('when Cinemeta can not answer the template is unavailable', function (calla
     'no connection' => fn () => fn () => saloonConnectionRefused(),
     'server error' => fn () => fn () => MockResponse::make('error code: 502', 502),
     'unexpected answer' => fn () => fn () => MockResponse::make('<html>Just a moment...</html>'),
+]);
+
+test('an AniList anime page becomes a show template', function () {
+    actingAsAdmin();
+    $action = Tag::factory()->show()->create(['name' => 'Action']);
+    Saloon::fake(['graphql.anilist.test/*' => MockResponse::make(aniListAnimeAnswer())]);
+
+    getJson(showTemplateUrl('https://anilist.test/anime/16498/Shingeki-no-Kyojin/'))
+        ->assertOk()
+        ->assertJsonPath('source_url', 'https://anilist.test/anime/16498/Shingeki-no-Kyojin/')
+        // English, romanized and the other names; the ones not in Latin script, such as the Japanese one, go
+        ->assertJsonPath('titles', [
+            'Attack on Titan', 'Shingeki no Kyojin', 'SnK', 'AoT', 'Ataque a los Titanes', 'Ataque dos Titãs',
+            "L'Attacco dei Giganti", 'L’Attaque des Titans', 'Ataque de Titãs', 'Atak Tytanów', 'Đại Chiến Titan',
+        ])
+        ->assertJsonPath('description', fn (string $description): bool => str_starts_with($description, 'Several hundred years ago')
+            && str_contains($description, "the biggest of titans.\n\nFlash forward")
+            && str_ends_with($description, "\n\n(Source: MangaHelpers)"))
+        ->assertJsonPath('banner_url', 'https://s4.anilist.co/file/anilistcdn/media/anime/banner/16498-8jpFCOcDmneX.jpg')
+        ->assertJsonPath('card_image_url', 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx16498-buvcRTBx4NSm.jpg')
+        // AniList sends this trailer id with a tab at its end
+        ->assertJsonPath('preview_url', 'https://www.youtube.com/watch?v=LHtdKWJdif4')
+        ->assertJsonPath('tags.0.id', $action->id)
+        ->assertJsonPath('unmatched_genres', ['Drama', 'Fantasy', 'Mystery']);
+
+    expect(saloonSent(GetAnimeRequest::class)->sole()['fields']['variables'])->toBe(['id' => 16498]);
+});
+
+test('AniList anime links are read with or without www, a name and a query', function (string $url) {
+    actingAsAdmin();
+    Saloon::fake(['graphql.anilist.test/*' => MockResponse::make(aniListAnimeAnswer())]);
+
+    getJson(showTemplateUrl($url))->assertOk()->assertJsonPath('titles.0', 'Attack on Titan');
+})->with([
+    'only the id' => ['https://anilist.test/anime/16498'],
+    'with www and a name' => ['http://www.anilist.test/anime/16498/Shingeki-no-Kyojin'],
+    'with a query' => ['https://anilist.test/anime/16498/?tab=characters'],
+]);
+
+test('links AniList does not read as an anime page are turned away', function (string $url) {
+    actingAsAdmin();
+
+    getJson(showTemplateUrl($url))
+        ->assertUnprocessable()
+        ->assertJsonPath('errors.url.0.code', 'unsupported_show_template_url');
+    Saloon::assertNothingSent();
+})->with([
+    'a manga page' => ['https://anilist.test/manga/53390/Shingeki-no-Kyojin'],
+    'the search page' => ['https://anilist.test/search/anime?search=titan'],
+    'an anime without an id' => ['https://anilist.test/anime/'],
+]);
+
+test('an anime AniList does not have is not found', function () {
+    actingAsAdmin();
+    Saloon::fake(['graphql.anilist.test/*' => MockResponse::make(['errors' => [['message' => 'Not Found.', 'status' => 404]], 'data' => ['Media' => null]], 404)]);
+
+    getJson(showTemplateUrl('https://anilist.test/anime/999999999'))
+        ->assertNotFound()
+        ->assertExactJson(['code' => 'show_template_not_found', 'params' => []]);
+});
+
+test('when AniList can not answer the template is unavailable', function (callable $answer) {
+    actingAsAdmin();
+    Saloon::fake(['graphql.anilist.test/*' => $answer()]);
+
+    getJson(showTemplateUrl('https://anilist.test/anime/16498'))
+        ->assertStatus(502)
+        ->assertExactJson(['code' => 'show_template_unavailable', 'params' => []]);
+})->with([
+    'no connection' => fn () => fn () => saloonConnectionRefused(),
+    'server error' => fn () => fn () => MockResponse::make('error code: 502', 502),
+    'too many requests' => fn () => fn () => MockResponse::make(['errors' => [['message' => 'Too Many Requests.', 'status' => 429]], 'data' => null], 429),
 ]);

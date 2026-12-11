@@ -1,6 +1,8 @@
 <?php
 
 use App\Models\Setting\Setting;
+use App\Models\Show\Show;
+use App\Models\ShowTitle\ShowTitle;
 use App\Models\User\User;
 use App\Services\QBittorrent\QBittorrentConnector;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -221,4 +223,19 @@ function qBittorrentRequestsTo(string $endpoint): array
         ->map(fn (array $sent): array => $sent['fields'] === [] ? $sent['request']->query()->all() : $sent['fields'])
         ->values()
         ->all();
+}
+
+/**
+ * A library show with these titles, the first one primary.
+ */
+function showTitled(string $primaryTitle, string ...$otherTitles): Show
+{
+    $show = Show::factory()->create();
+    ShowTitle::factory()->primary()->create(['show_id' => $show->id, 'title' => $primaryTitle]);
+
+    foreach ($otherTitles as $title) {
+        ShowTitle::factory()->create(['show_id' => $show->id, 'title' => $title]);
+    }
+
+    return $show;
 }
