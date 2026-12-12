@@ -3,12 +3,15 @@
 namespace App\Services\AniList;
 
 use App\Dtos\AniList\AniListAnimeData;
+use App\Dtos\AniList\AniListAnimeDetailsData;
 use App\Dtos\AniList\AniListAnimePageData;
 use App\Dtos\AniList\AniListAnimeSearchData;
 use App\Dtos\ShowTemplate\ShowTemplateData;
 use App\Exceptions\AniListUnavailableException;
+use App\Exceptions\DiscoverTitleNotFoundException;
 use App\Exceptions\ShowTemplateNotFoundException;
 use App\Exceptions\ShowTemplateUnavailableException;
+use App\Services\AniList\Requests\GetAnimeDetailsRequest;
 use App\Services\AniList\Requests\GetAnimePageRequest;
 use App\Services\AniList\Requests\GetAnimeRequest;
 use App\Services\LenientJsonResponse;
@@ -44,6 +47,20 @@ class AniListService implements ShowTemplateSource
             perPage: AniListAnimeSearchData::PER_PAGE,
             hasMore: (bool) ($page['pageInfo']['hasNextPage'] ?? false),
         );
+    }
+
+    /**
+     * One anime with its facts, related anime and recommendations.
+     *
+     * @throws DiscoverTitleNotFoundException When AniList has no anime with that id
+     * @throws AniListUnavailableException When AniList can't be reached, answers with an error or asks to wait
+     */
+    public function getAnimeDetails(int $animeId): AniListAnimeDetailsData
+    {
+        $request = new GetAnimeDetailsRequest($animeId);
+        $media = $this->rememberJson($request, config('anilist.cache_seconds'), fn (): array => $this->fetchMedia($request));
+
+        return AniListAnimeDetailsData::fromMedia($media);
     }
 
     public function supportsShowTemplateUrl(string $url): bool
@@ -119,6 +136,30 @@ class AniListService implements ShowTemplateSource
             $body = $response->getBodyStart();
             Log::warning("AniList answered {$response->status()}: {$body}");
         }
+    }
+
+    /**
+     * @return array<string, mixed> AniList's `Media`
+     *
+     * @throws DiscoverTitleNotFoundException
+     * @throws AniListUnavailableException
+     */
+    private function fetchMedia(GetAnimeDetailsRequest $request): array
+    {
+        $response = $this->sendRequest($request);
+
+        // A removed id is a 404; the cache keeps only answers, so a later request asks again
+        if ($response?->status() === 404) {
+            throw new DiscoverTitleNotFoundException;
+        }
+
+        if ($response === null || !$response->successful() || !is_array($response->json('data.Media'))) {
+            $this->logFailedResponse($response);
+
+            throw new AniListUnavailableException;
+        }
+
+        return $response->json('data.Media');
     }
 
     /**

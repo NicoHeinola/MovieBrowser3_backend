@@ -18,6 +18,7 @@ enum ApiErrorCode: string
     case MalUnavailable = 'mal_unavailable';
     case AniListUnavailable = 'anilist_unavailable';
     case CinemetaUnavailable = 'cinemeta_unavailable';
+    case DiscoverTitleNotFound = 'discover_title_not_found';
     case QBittorrentUnavailable = 'qbittorrent_unavailable';
     case DownloadClientNotConfigured = 'download_client_not_configured';
     case DownloadExists = 'download_exists';

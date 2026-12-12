@@ -2,7 +2,6 @@
 
 namespace App\Actions\Discover;
 
-use App\Dtos\Cinemeta\CinemetaMetaData;
 use App\Dtos\Cinemeta\CinemetaMetaQueryData;
 use App\Dtos\Cinemeta\CinemetaMetaResultData;
 use App\Dtos\Discover\DiscoverPageData;
@@ -17,7 +16,7 @@ class GetCinemetaMetaPageAction
 
     public function __construct(
         private readonly CinemetaService $cinemetaService,
-        private readonly ResolveShowIdsByTitleAction $resolveShowIdsByTitle,
+        private readonly MatchCinemetaMetasToShowsAction $matchCinemetaMetasToShows,
     ) {}
 
     /**
@@ -34,15 +33,7 @@ class GetCinemetaMetaPageAction
         // The year catalog takes the year in place of a genre
         $genre = $query->catalog === CinemetaCatalog::Year ? (string) now()->year : $query->genre?->value;
         $catalogPage = $this->cinemetaService->getCatalogPage($query->type, $query->catalog, $genre, $query->search, $query->page);
-        $titlesByImdbId = collect($catalogPage->metas)->mapWithKeys(fn (CinemetaMetaData $meta): array => [(string) $meta->id => [$meta->name]])->all();
-        $showIds = $this->resolveShowIdsByTitle->handle($titlesByImdbId);
-
-        // Every catalog title has an IMDb id: Cinemeta's catalogs are IMDb's titles
-        $results = array_map(fn (CinemetaMetaData $meta): CinemetaMetaResultData => new CinemetaMetaResultData(
-            meta: $meta,
-            templateUrl: $this->cinemetaService->getImdbTitleUrl((string) $meta->id),
-            showId: $showIds[$meta->id] ?? null,
-        ), $catalogPage->metas);
+        $results = $this->matchCinemetaMetasToShows->handle($catalogPage->metas);
 
         return new DiscoverPageData($results, $catalogPage->page, $catalogPage->perPage, $catalogPage->hasMore);
     }

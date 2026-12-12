@@ -1,0 +1,279 @@
+{
+  "data": {
+    "Media": {
+      "id": 16498,
+      "idMal": 16498,
+      "title": {
+        "english": "Attack on Titan",
+        "romaji": "Shingeki no Kyojin",
+        "native": "進撃の巨人"
+      },
+      "synonyms": [
+        "SnK",
+        "AoT",
+        "Ataque a los Titanes",
+        "Ataque dos Titãs",
+        "L'Attacco dei Giganti",
+        "מתקפת הטיטאנים",
+        "进击的巨人",
+        "L’Attaque des Titans",
+        "الهجوم على العمالقة",
+        "ผ่าพิภพไททัน",
+        "حمله به تایتان",
+        "Ataque de Titãs",
+        "Atak Tytanów",
+        "Атака титанов",
+        "Đại Chiến Titan"
+      ],
+      "description": "Several hundred years ago, humans were nearly exterminated by titans. Titans are typically several stories tall, seem to",
+      "coverImage": {
+        "extraLarge": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx16498-buvcRTBx4NSm.jpg"
+      },
+      "bannerImage": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/16498-8jpFCOcDmneX.jpg",
+      "trailer": {
+        "id": "LHtdKWJdif4\t",
+        "site": "youtube"
+      },
+      "genres": [
+        "Action",
+        "Drama",
+        "Fantasy",
+        "Mystery"
+      ],
+      "averageScore": 85,
+      "episodes": 25,
+      "seasonYear": 2013,
+      "format": "TV",
+      "status": "FINISHED",
+      "season": "SPRING",
+      "duration": 24,
+      "studios": {
+        "nodes": [
+          {
+            "name": "WIT STUDIO"
+          }
+        ]
+      },
+      "relations": {
+        "edges": [
+          {
+            "relationType": "ADAPTATION",
+            "node": {
+              "type": "MANGA",
+              "isAdult": false,
+              "id": 53390,
+              "idMal": 23390,
+              "title": {
+                "english": "Attack on Titan",
+                "romaji": "Shingeki no Kyojin",
+                "native": "進撃の巨人"
+              },
+              "synonyms": [
+                "Atak Tytanów",
+                "SnK",
+                "AoT",
+                "Ataque dos Titãs",
+                "Ataque a los Titanes",
+                "L'Attacco dei Giganti",
+                "Titana Saldırı",
+                "Útok titánů",
+                "Titaanien sota - Attack on Titan",
+                "Атака на титанов",
+                "Napad titana",
+                "ผ่าพิภพไททัน",
+                "L'Attaque des Titans",
+                "Atacul Titanilor",
+                "進擊的巨人",
+                "진격의 거인",
+                "Đại chiến Titan",
+                "Ataque de los Titanes",
+                "Atac als Titans",
+                "Атака титанів",
+                "Атаката на титаните"
+              ],
+              "description": "In this post-apocalyptic sci-fi story, humanity has been devastated by the bizarre, giant humanoids known as the Titans.",
+              "coverImage": {
+                "extraLarge": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx53390-1RsuABC34P9D.jpg"
+              },
+              "bannerImage": "https://s4.anilist.co/file/anilistcdn/media/manga/banner/53390-6Uru5rrjh8zv.jpg",
+              "trailer": null,
+              "genres": [
+                "Action",
+                "Drama",
+                "Fantasy",
+                "Mystery"
+              ],
+              "averageScore": 84,
+              "episodes": null,
+              "seasonYear": null
+            }
+          },
+          {
+            "relationType": "SEQUEL",
+            "node": {
+              "type": "ANIME",
+              "isAdult": false,
+              "id": 20958,
+              "idMal": 25777,
+              "title": {
+                "english": "Attack on Titan Season 2",
+                "romaji": "Shingeki no Kyojin Season 2",
+                "native": "進撃の巨人 Season２"
+              },
+              "synonyms": [
+                "SnK 2",
+                "AoT 2",
+                "+מתקפת הטיטאנים עונה 2",
+                "L'Attacco dei Giganti 2",
+                "L'Attacco dei Giganti - Seconda Stagione",
+                "ผ่าพิภพไททัน ภาค 2",
+                "حمله به تایتان فصل 2",
+                "Атака титанов 2"
+              ],
+              "description": "Eren Jaeger swore to wipe out every last Titan, but in a battle for his life he wound up becoming the thing he hates mos",
+              "coverImage": {
+                "extraLarge": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx20958-HuFJyr54Mmir.jpg"
+              },
+              "bannerImage": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/20958-Y7eQdz9VENBD.jpg",
+              "trailer": {
+                "id": "zLaVP8IhIuc",
+                "site": "youtube"
+              },
+              "genres": [
+                "Action",
+                "Drama",
+                "Fantasy",
+                "Mystery"
+              ],
+              "averageScore": 85,
+              "episodes": 12,
+              "seasonYear": 2017
+            }
+          },
+          {
+            "relationType": "PREQUEL",
+            "node": {
+              "type": "ANIME",
+              "isAdult": false,
+              "id": 20811,
+              "idMal": 25781,
+              "title": {
+                "english": "Attack on Titan: No Regrets",
+                "romaji": "Shingeki no Kyojin Gaiden: Kuinaki Sentaku",
+                "native": "進撃の巨人 外伝 悔いなき選択"
+              },
+              "synonyms": [
+                "SnK",
+                "AoT",
+                "ผ่าพิภพไททัน ภาค OAD No Regret",
+                "ผ่าพิภพไททัน OAD ",
+                "Атака титанов: Выбор без сожалений"
+              ],
+              "description": "This prequel to megahit Attack on Titan answers the questions: How did Captain Levi of the Survey Corps go from street t",
+              "coverImage": {
+                "extraLarge": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx20811-IvXLdxZkYNcP.jpg"
+              },
+              "bannerImage": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/20811-LpRmeR6sDtX1.jpg",
+              "trailer": {
+                "id": "M2XXbgIu4PU",
+                "site": "youtube"
+              },
+              "genres": [
+                "Action",
+                "Drama",
+                "Fantasy"
+              ],
+              "averageScore": 83,
+              "episodes": 2,
+              "seasonYear": 2015
+            }
+          }
+        ]
+      },
+      "recommendations": {
+        "nodes": [
+          {
+            "mediaRecommendation": {
+              "type": "ANIME",
+              "isAdult": false,
+              "id": 101348,
+              "idMal": 37521,
+              "title": {
+                "english": "Vinland Saga",
+                "romaji": "VINLAND SAGA",
+                "native": "ヴィンランド・サガ"
+              },
+              "synonyms": [
+                "סאגת וינלנד",
+                "فينلاند ساغا",
+                "สงครามคนทมิฬ",
+                "Сага о Винланде"
+              ],
+              "description": "Thorfinn is son to one of the Vikings' greatest warriors, but when his father is killed in battle by the mercenary leade",
+              "coverImage": {
+                "extraLarge": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx101348-2fhDFPCuMNiz.jpg"
+              },
+              "bannerImage": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/101348-pivKKffCAwAY.jpg",
+              "trailer": {
+                "id": "5xqEp7R9SYM",
+                "site": "youtube"
+              },
+              "genres": [
+                "Action",
+                "Adventure",
+                "Drama"
+              ],
+              "averageScore": 87,
+              "episodes": 24,
+              "seasonYear": 2019
+            }
+          },
+          {
+            "mediaRecommendation": {
+              "type": "ANIME",
+              "isAdult": false,
+              "id": 101759,
+              "idMal": 37779,
+              "title": {
+                "english": "The Promised Neverland",
+                "romaji": "Yakusoku no Neverland",
+                "native": "約束のネバーランド"
+              },
+              "synonyms": [
+                "YakuNeba",
+                "TPN",
+                "نيفرلاند الموعودة",
+                "约定的梦幻岛",
+                "พันธสัญญาเนเวอร์แลนด์",
+                "約定的夢幻島"
+              ],
+              "description": "Emma, Norman and Ray are the brightest kids at the Grace Field House orphanage. And under the care of the woman they ref",
+              "coverImage": {
+                "extraLarge": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx101759-8UR7r9MNVpz2.jpg"
+              },
+              "bannerImage": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/101759-MhlCoeqnODso.jpg",
+              "trailer": {
+                "id": "ApLudqucq-s",
+                "site": "youtube"
+              },
+              "genres": [
+                "Drama",
+                "Fantasy",
+                "Horror",
+                "Mystery",
+                "Psychological",
+                "Thriller"
+              ],
+              "averageScore": 83,
+              "episodes": 12,
+              "seasonYear": 2019
+            }
+          },
+          {
+            "mediaRecommendation": null
+          }
+        ]
+      }
+    }
+  }
+}

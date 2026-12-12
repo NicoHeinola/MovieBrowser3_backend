@@ -89,8 +89,8 @@ Route::prefix('v1')->group(function (): void {
         Route::apiSingleton('downloads.files', DownloadFilesController::class)->only(['update']);
         Route::apiSingleton('downloads.retry', DownloadRetryController::class)->creatable()->only(['store']);
         Route::apiResource('mal-anime', MalAnimeController::class)->only(['index']);
-        Route::apiResource('anilist-anime', AniListAnimeController::class)->only(['index']);
-        Route::apiResource('cinemeta-metas', CinemetaMetaController::class)->only(['index']);
+        Route::apiResource('anilist-anime', AniListAnimeController::class)->only(['index', 'show'])->whereNumber('anilist_anime');
+        Route::apiResource('cinemeta-metas', CinemetaMetaController::class)->only(['index', 'show'])->where(['cinemeta_meta' => 'tt\d+']);
         // A show described by an outside page, for the show editor to start from; nothing is saved
         Route::apiSingleton('show-template', ShowTemplateController::class)->only(['show']);
 

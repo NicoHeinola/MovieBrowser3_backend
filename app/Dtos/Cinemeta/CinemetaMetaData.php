@@ -20,6 +20,14 @@ class CinemetaMetaData extends Data
      * @param  list<array{source?: string, type?: string}>|null  $trailers  Each `source` is a YouTube video id
      * @param  string|null  $imdbRating  Such as `8.4`; null until IMDb has one
      * @param  string|null  $releaseInfo  The year, or the years a series ran, such as `2008–2013` or `2023–`
+     * @param  string|null  $runtime  Such as `49 min`, for one episode of a series
+     * @param  string|null  $status  A series' status, such as `Ended` or `Continuing`
+     * @param  list<string>|null  $cast  The best known actors
+     * @param  list<string>|null  $director
+     * @param  list<string>|null  $writer
+     * @param  string|null  $awards  Such as `Won 16 Primetime Emmys`
+     * @param  int|null  $seasonCount  A series' seasons, without the specials; only one meta has its episodes
+     * @param  int|null  $episodeCount  A series' episodes, without the specials
      */
     public function __construct(
         public string $name,
@@ -35,10 +43,21 @@ class CinemetaMetaData extends Data
         public ?string $imdbRating = null,
         #[MapInputName('releaseInfo')]
         public ?string $releaseInfo = null,
+        public ?string $runtime = null,
+        public ?string $status = null,
+        public ?array $cast = null,
+        public ?array $director = null,
+        public ?array $writer = null,
+        public ?string $country = null,
+        public ?string $awards = null,
+        #[MapInputName('seasonCount')]
+        public ?int $seasonCount = null,
+        #[MapInputName('episodeCount')]
+        public ?int $episodeCount = null,
     ) {}
 
     /**
-     * Changes Cinemeta's word for "no rating yet", an empty text, to null.
+     * Changes Cinemeta's word for "no rating yet", an empty text, to null, and counts a series' seasons and episodes.
      *
      * @param  array<string, mixed>  $properties  Cinemeta's meta, before the names are mapped
      * @return array<string, mixed>
@@ -47,6 +66,14 @@ class CinemetaMetaData extends Data
     {
         if (($properties['imdbRating'] ?? null) === '') {
             $properties['imdbRating'] = null;
+        }
+
+        // Only one meta lists a series' episodes; season 0 holds the specials, and a movie has none
+        $episodes = array_filter($properties['videos'] ?? [], fn (array $video): bool => ($video['season'] ?? 0) > 0);
+
+        if ($episodes !== []) {
+            $properties['seasonCount'] = count(array_unique(array_column($episodes, 'season')));
+            $properties['episodeCount'] = count($episodes);
         }
 
         return $properties;

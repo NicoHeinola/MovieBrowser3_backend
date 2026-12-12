@@ -62,6 +62,37 @@ class CinemetaService implements ShowTemplateSource
         return rtrim((string) config('cinemeta.imdb_url'), '/')."/title/{$imdbId}/";
     }
 
+    /**
+     * One movie or series, with its cast, crew and episode counts, or null when Cinemeta has no such title of that
+     * type. A movie asked for as a series has no meta, but a series asked for as a movie can answer with another
+     * title, so the type must be right.
+     *
+     * @throws CinemetaUnavailableException When Cinemeta can't be reached or answers with an error
+     */
+    public function findMeta(CinemetaType $type, string $imdbId): ?CinemetaMetaData
+    {
+        try {
+            $response = (new CinemetaConnector)->send(new GetMetaRequest($type, $imdbId));
+        } catch (FatalRequestException $exception) {
+            Log::warning("Cinemeta did not answer: {$exception->getMessage()}");
+
+            throw new CinemetaUnavailableException;
+        }
+
+        // An id Cinemeta doesn't know is a 404 page; a series request for a movie is an empty object
+        if ($response->status() === 404 || trim($response->body()) === '{}') {
+            return null;
+        }
+
+        if (!$response->successful() || !is_string($response->json('meta.name'))) {
+            $this->logFailedResponse($response);
+
+            throw new CinemetaUnavailableException;
+        }
+
+        return CinemetaMetaData::from($response->json('meta'));
+    }
+
     public function supportsShowTemplateUrl(string $url): bool
     {
         return $this->getImdbIdFromUrl($url) !== null;
@@ -74,7 +105,11 @@ class CinemetaService implements ShowTemplateSource
         // An IMDb link doesn't say whether it is a series or a movie. Cinemeta answers a series request for a movie
         // with an empty `{}`, but a movie request for a series with another title, so the series is asked first.
         foreach (CinemetaType::cases() as $type) {
-            $meta = $this->findMeta($type, $imdbId);
+            try {
+                $meta = $this->findMeta($type, $imdbId);
+            } catch (CinemetaUnavailableException) {
+                throw new ShowTemplateUnavailableException;
+            }
 
             if ($meta !== null) {
                 return $meta->toShowTemplate($url);
@@ -98,35 +133,6 @@ class CinemetaService implements ShowTemplateSource
         }
 
         return strtolower($matches[1]);
-    }
-
-    /**
-     * What Cinemeta knows about a title of one type, or null when it has no such title of that type.
-     *
-     * @throws ShowTemplateUnavailableException When Cinemeta can't be reached or answers with an error
-     */
-    private function findMeta(CinemetaType $type, string $imdbId): ?CinemetaMetaData
-    {
-        try {
-            $response = (new CinemetaConnector)->send(new GetMetaRequest($type, $imdbId));
-        } catch (FatalRequestException $exception) {
-            Log::warning("Cinemeta did not answer: {$exception->getMessage()}");
-
-            throw new ShowTemplateUnavailableException;
-        }
-
-        // An id Cinemeta doesn't know is a 404 page; a series request for a movie is an empty object
-        if ($response->status() === 404 || trim($response->body()) === '{}') {
-            return null;
-        }
-
-        if (!$response->successful() || !is_string($response->json('meta.name'))) {
-            $this->logFailedResponse($response);
-
-            throw new ShowTemplateUnavailableException;
-        }
-
-        return CinemetaMetaData::from($response->json('meta'));
     }
 
     /**

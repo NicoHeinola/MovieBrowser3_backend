@@ -1,0 +1,68 @@
+{
+  "meta": {
+    "id": "tt0903747",
+    "imdb_id": "tt0903747",
+    "type": "series",
+    "name": "Breaking Bad",
+    "description": "A chemistry teacher diagnosed with inoperable lung cancer turns to manufacturing and selling methamphetamine with a former student to secure his family's future.",
+    "poster": "https://images.metahub.space/poster/small/tt0903747/img",
+    "background": "https://images.metahub.space/background/medium/tt0903747/img",
+    "logo": "https://images.metahub.space/logo/medium/tt0903747/img",
+    "genres": [
+      "Crime",
+      "Drama",
+      "Thriller"
+    ],
+    "trailers": [
+      {
+        "source": "VFkjBy2b50Q",
+        "type": "Trailer"
+      }
+    ],
+    "imdbRating": "9.5",
+    "releaseInfo": "2008–2013",
+    "runtime": "49 min",
+    "status": "Ended",
+    "cast": [
+      "Bryan Cranston",
+      "Aaron Paul",
+      "Anna Gunn"
+    ],
+    "director": null,
+    "writer": [
+      "Vince Gilligan"
+    ],
+    "country": "United States",
+    "awards": "Won 16 Primetime Emmys. 172 wins & 269 nominations total",
+    "videos": [
+      {
+        "id": "tt0903747:0:1",
+        "name": "Good Cop Bad Cop",
+        "season": 0,
+        "episode": 1,
+        "released": "2009-02-18T05:00:00.000Z"
+      },
+      {
+        "id": "tt0903747:1:1",
+        "name": "Pilot",
+        "season": 1,
+        "episode": 1,
+        "released": "2008-01-21T05:00:00.000Z"
+      },
+      {
+        "id": "tt0903747:1:2",
+        "name": "Cat's in the Bag...",
+        "season": 1,
+        "episode": 2,
+        "released": "2008-01-28T05:00:00.000Z"
+      },
+      {
+        "id": "tt0903747:2:1",
+        "name": "Seven Thirty-Seven",
+        "season": 2,
+        "episode": 1,
+        "released": "2009-03-09T05:00:00.000Z"
+      }
+    ]
+  }
+}
