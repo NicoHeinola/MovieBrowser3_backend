@@ -91,6 +91,7 @@ test('the sort and filters are sent to AniList in its own words', function (stri
     'a season' => ['filter[season]=fall&filter[season_year]=2026', ['sort' => ['POPULARITY_DESC'], 'season' => 'FALL', 'seasonYear' => 2026]],
     'a year' => ['sort=-score&filter[season_year]=2025', ['sort' => ['SCORE_DESC'], 'seasonYear' => 2025]],
     'a search' => ['filter[search]=titan', ['sort' => ['POPULARITY_DESC'], 'search' => 'titan']],
+    'the best match of a search' => ['sort=relevance&filter[search]=titan', ['sort' => ['SEARCH_MATCH'], 'search' => 'titan']],
     'genres to include and exclude' => [
         'filter[genres][]=Action&filter[genres][]=Slice of Life&filter[exclude_genres][]=Sci-Fi',
         ['sort' => ['POPULARITY_DESC'], 'genres' => ['Action', 'Slice of Life'], 'excludedGenres' => ['Sci-Fi']],
@@ -99,6 +100,17 @@ test('the sort and filters are sent to AniList in its own words', function (stri
         'filter[min_start_year]=2018&filter[max_start_year]=2020',
         ['sort' => ['POPULARITY_DESC'], 'startedAfter' => 20180000, 'startedBefore' => 20210000],
     ],
+]);
+
+test('the best match needs a search and has no other direction', function (string $query, string $field) {
+    actingAsAdmin();
+    Saloon::fake([]);
+
+    getJson("/api/v1/anilist-anime?{$query}")->assertUnprocessable()->assertJsonValidationErrors($field);
+    Saloon::assertNothingSent();
+})->with([
+    'no search' => ['sort=relevance', 'filter.search'],
+    'descending' => ['sort=-relevance&filter[search]=titan', 'sort'],
 ]);
 
 test('a later page is asked for and the last page has no next one', function () {

@@ -17,7 +17,8 @@ class IndexAniListAnimeRequest extends FormRequest
     {
         return [
             'filter' => ['sometimes', 'array'],
-            'filter.search' => ['sometimes', 'string', 'max:100'],
+            // The best match needs a search to match
+            'filter.search' => [Rule::requiredIf($this->input('sort') === AniListSort::Relevance->value), 'string', 'max:100'],
             'filter.genres' => ['sometimes', 'array'],
             'filter.genres.*' => [Rule::enum(AniListGenre::class)],
             'filter.exclude_genres' => ['sometimes', 'array'],
