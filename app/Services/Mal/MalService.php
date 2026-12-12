@@ -7,14 +7,12 @@ use App\Dtos\ShowTemplate\ShowTemplateData;
 use App\Exceptions\MalUnavailableException;
 use App\Exceptions\ShowTemplateNotFoundException;
 use App\Exceptions\ShowTemplateUnavailableException;
-use App\Services\LenientJsonResponse;
 use App\Services\Mal\Requests\GetAnimePageRequest;
 use App\Services\Mal\Requests\SearchAnimeRequest;
 use App\Services\RemembersJson;
+use App\Services\SendsSiteRequests;
+use App\Services\ServiceConnector;
 use App\Services\ShowTemplateSource;
-use Illuminate\Support\Facades\Log;
-use Saloon\Exceptions\Request\FatalRequestException;
-use Saloon\Http\Request;
 
 /**
  * Talks to MyAnimeList (MAL), an anime database: it searches its anime, and describes the show behind one of its
@@ -25,6 +23,7 @@ use Saloon\Http\Request;
 class MalService implements ShowTemplateSource
 {
     use RemembersJson;
+    use SendsSiteRequests;
 
     public function __construct(private readonly MalAnimePageParser $animePageParser) {}
 
@@ -99,33 +98,6 @@ class MalService implements ShowTemplateSource
     }
 
     /**
-     * Sends a request to MAL.
-     *
-     * @return LenientJsonResponse|null The answer, or null when MAL didn't answer (logged)
-     */
-    private function sendRequest(Request $request): ?LenientJsonResponse
-    {
-        try {
-            return (new MalConnector)->send($request);
-        } catch (FatalRequestException $exception) {
-            Log::warning("MyAnimeList did not answer: {$exception->getMessage()}");
-
-            return null;
-        }
-    }
-
-    /**
-     * Logs what MAL answered instead of a usable answer; a missing answer was logged when it happened.
-     */
-    private function logFailedResponse(?LenientJsonResponse $response): void
-    {
-        if ($response !== null) {
-            $body = $response->getBodyStart();
-            Log::warning("MyAnimeList answered {$response->status()}: {$body}");
-        }
-    }
-
-    /**
      * @return list<array<string, mixed>> Each `{ type, items }`
      *
      * @throws MalUnavailableException
@@ -141,5 +113,15 @@ class MalService implements ShowTemplateSource
         }
 
         return $response->json('categories');
+    }
+
+    private function getSiteName(): string
+    {
+        return 'MyAnimeList';
+    }
+
+    private function createConnector(): ServiceConnector
+    {
+        return new MalConnector;
     }
 }

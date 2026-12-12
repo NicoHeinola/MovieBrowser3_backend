@@ -12,11 +12,10 @@ use App\Exceptions\ShowTemplateNotFoundException;
 use App\Exceptions\ShowTemplateUnavailableException;
 use App\Services\Cinemeta\Requests\GetCatalogRequest;
 use App\Services\Cinemeta\Requests\GetMetaRequest;
-use App\Services\LenientJsonResponse;
 use App\Services\RemembersJson;
+use App\Services\SendsSiteRequests;
+use App\Services\ServiceConnector;
 use App\Services\ShowTemplateSource;
-use Illuminate\Support\Facades\Log;
-use Saloon\Exceptions\Request\FatalRequestException;
 
 /**
  * Talks to Cinemeta, Stremio's free catalog of IMDb's movies and series: it lists and searches the titles of its catalogs, and
@@ -27,6 +26,7 @@ use Saloon\Exceptions\Request\FatalRequestException;
 class CinemetaService implements ShowTemplateSource
 {
     use RemembersJson;
+    use SendsSiteRequests;
 
     /** How many titles a catalog page holds. Cinemeta decides it; a page can't ask for more or fewer. */
     public const int CATALOG_PAGE_SIZE = 50;
@@ -71,11 +71,9 @@ class CinemetaService implements ShowTemplateSource
      */
     public function findMeta(CinemetaType $type, string $imdbId): ?CinemetaMetaData
     {
-        try {
-            $response = (new CinemetaConnector)->send(new GetMetaRequest($type, $imdbId));
-        } catch (FatalRequestException $exception) {
-            Log::warning("Cinemeta did not answer: {$exception->getMessage()}");
+        $response = $this->sendRequest(new GetMetaRequest($type, $imdbId));
 
+        if ($response === null) {
             throw new CinemetaUnavailableException;
         }
 
@@ -142,15 +140,9 @@ class CinemetaService implements ShowTemplateSource
      */
     private function fetchCatalogMetas(GetCatalogRequest $request): array
     {
-        try {
-            $response = (new CinemetaConnector)->send($request);
-        } catch (FatalRequestException $exception) {
-            Log::warning("Cinemeta did not answer: {$exception->getMessage()}");
+        $response = $this->sendRequest($request);
 
-            throw new CinemetaUnavailableException;
-        }
-
-        if (!$response->successful() || !is_array($response->json('metas'))) {
+        if ($response === null || !$response->successful() || !is_array($response->json('metas'))) {
             $this->logFailedResponse($response);
 
             throw new CinemetaUnavailableException;
@@ -159,12 +151,13 @@ class CinemetaService implements ShowTemplateSource
         return $response->json('metas');
     }
 
-    /**
-     * Logs what Cinemeta answered instead of a usable answer.
-     */
-    private function logFailedResponse(LenientJsonResponse $response): void
+    private function getSiteName(): string
     {
-        $body = $response->getBodyStart();
-        Log::warning("Cinemeta answered {$response->status()}: {$body}");
+        return 'Cinemeta';
+    }
+
+    private function createConnector(): ServiceConnector
+    {
+        return new CinemetaConnector;
     }
 }

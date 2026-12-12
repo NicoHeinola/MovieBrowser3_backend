@@ -5,12 +5,11 @@ namespace App\Services\PirateBay;
 use App\Dtos\PirateBay\PirateBayTorrentData;
 use App\Enums\PirateBayKind;
 use App\Exceptions\TorrentSiteUnavailableException;
-use App\Services\LenientJsonResponse;
 use App\Services\PirateBay\Requests\GetTopTorrentsRequest;
 use App\Services\PirateBay\Requests\SearchTorrentsRequest;
 use App\Services\RemembersJson;
-use Illuminate\Support\Facades\Log;
-use Saloon\Exceptions\Request\FatalRequestException;
+use App\Services\SendsSiteRequests;
+use App\Services\ServiceConnector;
 use Saloon\Http\Request;
 
 /**
@@ -20,6 +19,7 @@ use Saloon\Http\Request;
 class PirateBayService
 {
     use RemembersJson;
+    use SendsSiteRequests;
 
     /** The site's category of every video, whose top list the app shows */
     private const VIDEO_CATEGORY = 200;
@@ -91,30 +91,13 @@ class PirateBayService
         return $results;
     }
 
-    /**
-     * Sends a request to the API.
-     *
-     * @return LenientJsonResponse|null The answer, or null when the site didn't answer (logged)
-     */
-    private function sendRequest(Request $request): ?LenientJsonResponse
+    private function getSiteName(): string
     {
-        try {
-            return (new PirateBayConnector)->send($request);
-        } catch (FatalRequestException $exception) {
-            Log::warning("The Pirate Bay did not answer: {$exception->getMessage()}");
-
-            return null;
-        }
+        return 'The Pirate Bay';
     }
 
-    /**
-     * Logs what the site answered instead of a usable answer; a missing answer was logged when it happened.
-     */
-    private function logFailedResponse(?LenientJsonResponse $response): void
+    private function createConnector(): ServiceConnector
     {
-        if ($response !== null) {
-            $body = $response->getBodyStart();
-            Log::warning("The Pirate Bay answered {$response->status()}: {$body}");
-        }
+        return new PirateBayConnector;
     }
 }

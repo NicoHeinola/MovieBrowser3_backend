@@ -14,10 +14,9 @@ use App\Services\LenientJsonResponse;
 use App\Services\NekoBt\Requests\GetMediaRequest;
 use App\Services\NekoBt\Requests\SearchTorrentsRequest;
 use App\Services\RemembersJson;
+use App\Services\SendsSiteRequests;
+use App\Services\ServiceConnector;
 use App\Services\ShowTemplateSource;
-use Illuminate\Support\Facades\Log;
-use Saloon\Exceptions\Request\FatalRequestException;
-use Saloon\Http\Request;
 
 /**
  * Talks to nekoBT, an anime torrent tracker, through its public JSON API: it searches its torrents, and describes the
@@ -31,6 +30,7 @@ class NekoBtService implements ShowTemplateSource
     public const PER_PAGE = 50;
 
     use RemembersJson;
+    use SendsSiteRequests;
 
     /**
      * One page of torrents matching the search.
@@ -73,7 +73,7 @@ class NekoBtService implements ShowTemplateSource
         }
 
         if ($response === null || !$this->isSuccessfulResponse($response) || !is_array($response->json('data'))) {
-            $this->logFailedResponse($response);
+            $this->logFailedResponse($response, $response?->json('message'));
 
             throw new ShowTemplateUnavailableException;
         }
@@ -99,39 +99,12 @@ class NekoBtService implements ShowTemplateSource
     }
 
     /**
-     * Sends a request to the API.
-     *
-     * @return LenientJsonResponse|null The answer, or null when nekoBT didn't answer (logged)
-     */
-    private function sendRequest(Request $request): ?LenientJsonResponse
-    {
-        try {
-            return (new NekoBtConnector)->send($request);
-        } catch (FatalRequestException $exception) {
-            Log::warning("nekoBT did not answer: {$exception->getMessage()}");
-
-            return null;
-        }
-    }
-
-    /**
      * Whether a response is a successful API answer. The API wraps every answer in `{ error, data }` and reports
      * failures as `{ error: true, message }`. A bot check answers with an HTML page instead.
      */
     private function isSuccessfulResponse(LenientJsonResponse $response): bool
     {
         return $response->successful() && $response->json('error') === false;
-    }
-
-    /**
-     * Logs what nekoBT answered instead of a usable answer; a missing answer was logged when it happened.
-     */
-    private function logFailedResponse(?LenientJsonResponse $response): void
-    {
-        if ($response !== null) {
-            $message = $response->json('message') ?? $response->getBodyStart();
-            Log::warning("nekoBT answered {$response->status()}: {$message}");
-        }
     }
 
     /**
@@ -144,7 +117,7 @@ class NekoBtService implements ShowTemplateSource
         $response = $this->sendRequest($request);
 
         if ($response === null || !$this->isSuccessfulResponse($response) || !is_array($response->json('data.results'))) {
-            $this->logFailedResponse($response);
+            $this->logFailedResponse($response, $response?->json('message'));
 
             throw new TorrentSiteUnavailableException('nekobt');
         }
@@ -164,5 +137,15 @@ class NekoBtService implements ShowTemplateSource
         $isDeleted = isset($result['deleted']);
 
         return !$isHidden && !$isDeleted && isset($result['magnet']);
+    }
+
+    private function getSiteName(): string
+    {
+        return 'nekoBT';
+    }
+
+    private function createConnector(): ServiceConnector
+    {
+        return new NekoBtConnector;
     }
 }

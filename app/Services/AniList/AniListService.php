@@ -14,12 +14,10 @@ use App\Exceptions\ShowTemplateUnavailableException;
 use App\Services\AniList\Requests\GetAnimeDetailsRequest;
 use App\Services\AniList\Requests\GetAnimePageRequest;
 use App\Services\AniList\Requests\GetAnimeRequest;
-use App\Services\LenientJsonResponse;
 use App\Services\RemembersJson;
+use App\Services\SendsSiteRequests;
+use App\Services\ServiceConnector;
 use App\Services\ShowTemplateSource;
-use Illuminate\Support\Facades\Log;
-use Saloon\Exceptions\Request\FatalRequestException;
-use Saloon\Http\Request;
 
 /**
  * Talks to AniList, a free anime database with a GraphQL API. It lists and searches anime in AniList's orders, genres
@@ -30,6 +28,7 @@ use Saloon\Http\Request;
 class AniListService implements ShowTemplateSource
 {
     use RemembersJson;
+    use SendsSiteRequests;
 
     /**
      * One page of anime.
@@ -112,33 +111,6 @@ class AniListService implements ShowTemplateSource
     }
 
     /**
-     * Sends a request to AniList.
-     *
-     * @return LenientJsonResponse|null The answer, or null when AniList didn't answer (logged)
-     */
-    private function sendRequest(Request $request): ?LenientJsonResponse
-    {
-        try {
-            return (new AniListConnector)->send($request);
-        } catch (FatalRequestException $exception) {
-            Log::warning("AniList did not answer: {$exception->getMessage()}");
-
-            return null;
-        }
-    }
-
-    /**
-     * Logs what AniList answered instead of a usable answer; a missing answer was logged when it happened.
-     */
-    private function logFailedResponse(?LenientJsonResponse $response): void
-    {
-        if ($response !== null) {
-            $body = $response->getBodyStart();
-            Log::warning("AniList answered {$response->status()}: {$body}");
-        }
-    }
-
-    /**
      * @return array<string, mixed> AniList's `Media`
      *
      * @throws DiscoverTitleNotFoundException
@@ -179,5 +151,15 @@ class AniListService implements ShowTemplateSource
         }
 
         return $response->json('data.Page');
+    }
+
+    private function getSiteName(): string
+    {
+        return 'AniList';
+    }
+
+    private function createConnector(): ServiceConnector
+    {
+        return new AniListConnector;
     }
 }
