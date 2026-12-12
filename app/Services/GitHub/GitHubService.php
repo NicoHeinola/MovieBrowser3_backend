@@ -16,8 +16,9 @@ class GitHubService
      * The newest release of a repo, or null when there's none to be had.
      *
      * @param  string  $repoUrl  Its git URL, https or ssh; other hosts than GitHub have no releases here
+     * @param  bool  $isRefresh  Ask GitHub even when its last answer is still kept
      */
-    public function getLatestRelease(string $repoUrl): ?ReleaseData
+    public function getLatestRelease(string $repoUrl, bool $isRefresh = false): ?ReleaseData
     {
         $repoName = $this->getRepoNameFromUrl($repoUrl);
 
@@ -30,7 +31,7 @@ class GitHubService
         $request = new GetLatestReleaseRequest($repoName);
 
         try {
-            $release = $this->rememberJson($request, config('releases.cache_seconds'), fn (): array => $this->fetchRelease($request));
+            $release = $this->rememberJson($request, config('releases.cache_seconds'), fn (): array => $this->fetchRelease($request), $isRefresh);
         } catch (SaloonException $exception) {
             Log::warning("Release check for {$repoName} failed: {$exception->getMessage()}");
 

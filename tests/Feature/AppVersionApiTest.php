@@ -79,6 +79,31 @@ test('github answers are cached between requests', function () {
     Saloon::assertSentCount(4);
 });
 
+test('a refresh asks GitHub again and keeps the new answer', function () {
+    actingAsAdmin();
+    fakeGithubReleases('v9.0.0', 'v8.1.0');
+    getJson('/api/v1/app-version')->assertOk();
+
+    fakeGithubReleases('v9.1.0', 'v8.2.0');
+    getJson('/api/v1/app-version?refresh=1')->assertOk()->assertJsonPath('backend.latest', '9.1.0');
+    getJson('/api/v1/app-version')->assertOk()->assertJsonPath('frontend.latest', '8.2.0');
+});
+
+test('a failed refresh keeps the last answer', function () {
+    actingAsAdmin();
+    fakeGithubReleases('v9.0.0', 'v8.1.0');
+    getJson('/api/v1/app-version')->assertOk();
+
+    // The same patterns again: a wildcard would lose to the ones faked above
+    $rateLimited = MockResponse::make(['message' => 'rate limited'], 403);
+    Saloon::fake([
+        'api.github.com/repos/owner/backend/releases/latest' => $rateLimited,
+        'api.github.com/repos/owner/frontend/releases/latest' => $rateLimited,
+    ]);
+    getJson('/api/v1/app-version?refresh=1')->assertOk()->assertJsonPath('backend.latest', null);
+    getJson('/api/v1/app-version')->assertOk()->assertJsonPath('backend.latest', '9.0.0');
+});
+
 test('a failed github check returns no latest release, and is tried again the next time', function () {
     // One fake switches from failing to answering
     $online = false;

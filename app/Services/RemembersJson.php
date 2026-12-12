@@ -15,12 +15,22 @@ trait RemembersJson
 {
     /**
      * @param  int  $seconds  How long the answer is kept
-     * @param  Closure(): array<mixed>  $fetchJson  Sends the request; when it throws, nothing is kept
+     * @param  Closure(): array<mixed>  $fetchJson  Sends the request; when it throws, nothing changes
+     * @param  bool  $isRefresh  Fetch even when an answer is still kept, and keep the new one
      * @return array<mixed>
      */
-    private function rememberJson(Request $request, int $seconds, Closure $fetchJson): array
+    private function rememberJson(Request $request, int $seconds, Closure $fetchJson, bool $isRefresh = false): array
     {
-        return Cache::remember('json.'.$request::class.".{$this->getRequestHash($request)}", $seconds, $fetchJson);
+        $key = 'json.'.$request::class.".{$this->getRequestHash($request)}";
+
+        if (!$isRefresh) {
+            return Cache::remember($key, $seconds, $fetchJson);
+        }
+
+        $json = $fetchJson();
+        Cache::put($key, $json, $seconds);
+
+        return $json;
     }
 
     /**
