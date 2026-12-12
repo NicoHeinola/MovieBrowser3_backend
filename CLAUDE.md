@@ -30,6 +30,7 @@ One word per thing, in code, API, UI texts, docs and commits:
 - `composer lint:check` / `composer lint:fix`: Pint, `laravel` preset (`!$x` without a space after `!`).
 - `composer analyse`: Larastan (PHPStan for Laravel) at the level in `phpstan.neon`, over `app/`, `config/`, `database/` and `routes/`. Fix a finding at its cause. An ignore in `phpstan.neon` needs a comment with the reason.
 - Run `composer lint:fix`, `composer analyse` and the relevant tests before calling work done.
+- GitHub Actions (`.github/workflows/check.yml`) runs `lint:check`, `analyse` and `test` on every push to `main` and every pull request into `main`.
 
 ## Run locally
 
