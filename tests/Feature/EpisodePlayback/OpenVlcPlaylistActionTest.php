@@ -101,6 +101,17 @@ test('the port skips Linux\'s ephemeral range, where a Windows vlc.exe cannot li
     expect($vlc->port)->toBe(49151);
 });
 
+test('no port is skipped when the ephemeral range covers the whole VLC range, as on plain Linux', function () {
+    useVlcBinary('vlc');
+    Process::fake();
+    Saloon::fake(['127.0.0.1:*' => MockResponse::make(['state' => 'stopped'])]);
+    ResolveEphemeralPortRangeAction::mock()->shouldReceive('handle')->andReturn([32768, 60999]);
+
+    $vlc = app(OpenVlcPlaylistAction::class)->handle(['/videos/ep 1.mkv'], 0);
+
+    expect($vlc->port)->toBeGreaterThanOrEqual(40000)->toBeLessThanOrEqual(49151);
+});
+
 test('it falls back to vlc on the PATH when no binary is configured', function () {
     Process::fake();
     Saloon::fake(['127.0.0.1:*' => MockResponse::make(['state' => 'stopped'])]);

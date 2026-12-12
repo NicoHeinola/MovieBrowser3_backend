@@ -138,6 +138,8 @@ class OpenVlcPlaylistAction
      * Picks a random port from the VLC port range that nothing listens on yet. It only tries to connect: opening the
      * port here, even for a moment, keeps a Windows vlc.exe from listening on it under WSL mirrored networking.
      * Random order keeps a still-open VLC window from an earlier playback out of the way.
+     *
+     * Plain Linux's default ephemeral range (32768-60999) covers the whole VLC range. Then no port is skipped.
      */
     private function findFreePort(): int
     {
@@ -146,6 +148,10 @@ class OpenVlcPlaylistAction
             range(self::PORT_RANGE_START, self::PORT_RANGE_END),
             fn (int $port): bool => $ephemeralPorts === null || $port < $ephemeralPorts[0] || $port > $ephemeralPorts[1],
         );
+
+        if ($ports === []) {
+            $ports = range(self::PORT_RANGE_START, self::PORT_RANGE_END);
+        }
 
         foreach (Arr::shuffle($ports) as $port) {
             $connection = @stream_socket_client("tcp://127.0.0.1:{$port}", $errorCode, $errorMessage, 0.2);
