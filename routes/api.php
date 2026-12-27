@@ -28,6 +28,7 @@ use App\Http\Controllers\ShowTitleController;
 use App\Http\Controllers\ShowVideoFileCheckController;
 use App\Http\Controllers\ShowWatchProgressStreamController;
 use App\Http\Controllers\TagController;
+use App\Http\Controllers\TagMergeController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\VideoBaseFolderMoveController;
 use App\Http\Controllers\VideoFileCheckController;
@@ -81,6 +82,7 @@ Route::prefix('v1')->group(function (): void {
 
         Route::apiResource('websites', WebsiteController::class);
         Route::apiResource('tags', TagController::class)->except(['index', 'show']);
+        Route::apiSingleton('tags.merge', TagMergeController::class)->creatable()->only(['store']);
 
         Route::apiResource('nekobt-torrents', NekoBtTorrentController::class)->only(['index']);
         Route::apiResource('piratebay-torrents', PirateBayTorrentController::class)->only(['index']);

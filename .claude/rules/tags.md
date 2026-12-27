@@ -2,7 +2,7 @@
 paths:
   - 'app/**/Tag/**'
   - 'app/Enums/TagType.php'
-  - 'app/Http/Controllers/TagController.php'
+  - 'app/Http/Controllers/Tag*Controller.php'
   - 'tests/Feature/TagApiTest.php'
 ---
 
@@ -16,3 +16,4 @@ paths:
 - Every model saves its tags the same way: `tag_ids` in its own store and update requests, which replace its tags (`tags()->sync()`). It sends them back as `tags`, and its list filters by `filter[tags.id]` and `filter[exclude_tags]`.
 - `taggables` has no foreign key to the tagged model. Every action that deletes tagged models, also through a cascade (shows, entries, links), runs `DeleteOrphanTaggablesAction` afterwards. A tag delete removes its rows through the `tag_id` foreign key.
 - Home sections point at one show tag with `tag_id`.
+- `POST /tags/{tag}/merge` (`MergeTagsAction`) gives `into_tag_id`, of the same type, everything with the tag and its Home section, and deletes the tag. Anything new that points at a tag moves there too.

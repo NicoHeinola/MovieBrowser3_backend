@@ -23,6 +23,7 @@ test('tag endpoints require authentication', function () {
     postJson('/api/v1/tags', ['type' => 'website', 'name' => 'tools'])->assertUnauthorized();
     patchJson("/api/v1/tags/{$tag->id}", ['name' => 'tools'])->assertUnauthorized();
     deleteJson("/api/v1/tags/{$tag->id}")->assertUnauthorized();
+    postJson("/api/v1/tags/{$tag->id}/merge", ['into_tag_id' => 1])->assertUnauthorized();
 });
 
 test('every user reads the show tags, but only an admin reads other tags and writes them', function () {
@@ -41,6 +42,7 @@ test('every user reads the show tags, but only an admin reads other tags and wri
     postJson('/api/v1/tags', ['type' => 'website', 'name' => 'tools'])->assertForbidden();
     patchJson("/api/v1/tags/{$tag->id}", ['name' => 'tools'])->assertForbidden();
     deleteJson("/api/v1/tags/{$tag->id}")->assertForbidden();
+    postJson("/api/v1/tags/{$tag->id}/merge", ['into_tag_id' => 1])->assertForbidden();
 });
 
 test('the tag list refuses a type that is not a tag type', function () {
@@ -220,6 +222,59 @@ test('deleting a tag takes it off websites and links, which stay', function () {
     assertDatabaseHas('websites', ['id' => $website->id]);
     assertDatabaseHas('show_entry_links', ['id' => $link->id]);
 });
+
+test('merging a category moves its shows and home section to the other one, and deletes it', function () {
+    actingAsAdmin();
+
+    $typo = Tag::factory()->show()->create(['name' => 'Dramma']);
+    $drama = Tag::factory()->show()->create(['name' => 'Drama']);
+    [$typoShow, $bothShow] = Show::factory()->count(2)->create();
+    $typoShow->tags()->attach($typo);
+    $bothShow->tags()->attach([$typo->id, $drama->id]);
+    $section = ShowSection::factory()->create(['tag_id' => $typo->id]);
+
+    postJson("/api/v1/tags/{$typo->id}/merge", ['into_tag_id' => $drama->id])
+        ->assertOk()
+        ->assertJsonPath('id', $drama->id)
+        ->assertJsonPath('taggables_count', 2);
+
+    assertDatabaseMissing('tags', ['id' => $typo->id]);
+    assertDatabaseMissing('taggables', ['tag_id' => $typo->id]);
+    assertDatabaseHas('show_sections', ['id' => $section->id, 'tag_id' => $drama->id]);
+    expect($typoShow->tags()->pluck('tags.id')->all())->toBe([$drama->id])
+        ->and($bothShow->tags()->pluck('tags.id')->all())->toBe([$drama->id]);
+});
+
+test('merging into a category with a home section deletes the merged one\'s section', function () {
+    actingAsAdmin();
+
+    $typo = Tag::factory()->show()->create();
+    $drama = Tag::factory()->show()->create();
+    $typoSection = ShowSection::factory()->create(['tag_id' => $typo->id]);
+    $dramaSection = ShowSection::factory()->create(['tag_id' => $drama->id]);
+
+    postJson("/api/v1/tags/{$typo->id}/merge", ['into_tag_id' => $drama->id])->assertOk();
+
+    assertDatabaseMissing('show_sections', ['id' => $typoSection->id]);
+    assertDatabaseHas('show_sections', ['id' => $dramaSection->id, 'tag_id' => $drama->id]);
+});
+
+test('a tag merges only into another existing tag of its type', function (Closure $intoId) {
+    actingAsAdmin();
+
+    $tag = Tag::factory()->website()->create();
+
+    postJson("/api/v1/tags/{$tag->id}/merge", ['into_tag_id' => $intoId($tag)])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('into_tag_id');
+
+    assertDatabaseHas('tags', ['id' => $tag->id]);
+})->with([
+    'none' => [fn () => fn (Tag $tag) => null],
+    'itself' => [fn () => fn (Tag $tag) => $tag->id],
+    'unknown' => [fn () => fn (Tag $tag) => $tag->id + 100],
+    'another type' => [fn () => fn (Tag $tag) => Tag::factory()->show()->create()->id],
+]);
 
 test('a tag needs a known type', function (array $payload) {
     actingAsAdmin();
